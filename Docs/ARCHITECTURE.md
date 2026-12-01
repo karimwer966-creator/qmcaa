@@ -43,11 +43,13 @@ sessions/FVG/ICT-inspired setup paths, BOS/CHoCH-OB proxies, tick-volume pressur
 SVP approximations and Elliott annotations. Candidate scores are not probabilities,
 and tick volume is not aggressor-side order flow or exchange volume-at-price.
 
-The analytical models were NOT corrected during Phases 3–8. The baseline audit
-reports inverted FVG labels, ATR indexing, incompatible default ICT constraints,
-causality, SVP, EMA and midnight session-range problems among other findings.
-Descriptions of intended sequences are not proof that code satisfies them.
-See [historical audit](../docs/01_AUDIT_REPORT.md) and [limitations](KNOWN_LIMITATIONS.md).
+Phases 3–8 did not correct the analytical models. The subsequent engineering audit
+repaired ATR/EMA indexing, FVG direction/formation ATR, SVP expansion, wrapping-session
+ownership, independent zone lookback, ICT chronology, and overlapping-zone state with
+red-to-green host regressions. Full historical prefix replay and target-terminal strategy
+validation remain open; descriptions of intended sequences are not profitability proof.
+See [current audit](../docs/ARCHITECTURE_AUDIT.md), [defect report](../docs/BUG_REPORT.md),
+[historical audit](../docs/01_AUDIT_REPORT.md), and [limitations](KNOWN_LIMITATIONS.md).
 
 Per-bar opportunity CSVs remain non-authoritative local analytical logs. Their
 older magic-based naming is not the schema-2 safety-state namespace. The OOS tool
@@ -78,6 +80,7 @@ from API success. See [persistence checkpoint](../docs/05_PERSISTENCE_CHECKPOINT
 
 ## Verification
 
-16 host tests and a 94-source structural check passed. Actual MQL compilation,
-42-check pure terminal suite, locks/storage/calendar/CSV/restart/broker integration
-remain NOT RUN/UNKNOWN. No release, strategy correctness or profitability claim.
+18 host test methods (including 11 new selected analytical/data cases) and a
+94-source structural check passed. Actual MQL compilation, 42-check pure terminal
+suite, locks/storage/calendar/CSV/restart/broker integration remain NOT RUN/UNKNOWN.
+No release, strategy correctness or profitability claim. See `docs/TEST_REPORT.md`.
