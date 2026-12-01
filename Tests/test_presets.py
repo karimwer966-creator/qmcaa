@@ -92,11 +92,30 @@ class GoldPresetTests(unittest.TestCase):
         self.assertTrue(all(row['status']=='NOT_RUN' and not row['evidence_path'] for row in rows))
 
     def test_pure_terminal_harness_has_no_direct_side_effect_calls(self):
-        paths = ['Tests/Harness/QSMC_SafetySelftest.mqh',
+        paths = ['Include/QSMC/Tests/QSMC_SafetySelftest.mqh',
+                 'Tests/Harness/QSMC_SafetySelftest.mqh',
                  'Scripts/QSMC_SafetySelftest.mq5', 'Experts/QSMC/QSMC_SafetySelftest.mq5']
         forbidden = r'\b(?:OrderSend|OrderCheck|FileOpen|FileDelete|GlobalVariableSet|CalendarValueHistory|AccountInfoDouble|AccountInfoInteger)\s*\('
         for path in paths:
             self.assertNotRegex((ROOT/path).read_text(), forbidden, path)
+
+    def test_terminal_harnesses_use_standard_include_root(self):
+        cases = {
+            'Experts/QSMC/QSMC_SafetySelftest.mq5': 'QSMC/Tests/QSMC_SafetySelftest.mqh',
+            'Scripts/QSMC_SafetySelftest.mq5': 'QSMC/Tests/QSMC_SafetySelftest.mqh',
+            'Scripts/QSMC_Selftest.mq5': 'QSMC/Tests/QSMC_Selftest.mqh',
+        }
+        for entry, include in cases.items():
+            with self.subTest(entry=entry):
+                source = (ROOT/entry).read_text()
+                self.assertIn(f'#include <{include}>', source)
+                self.assertNotIn('Tests/Harness/', source)
+                self.assertTrue((ROOT/'Include'/include).is_file(), include)
+        for legacy, include in {
+            'Tests/Harness/QSMC_SafetySelftest.mqh': 'QSMC/Tests/QSMC_SafetySelftest.mqh',
+            'Tests/Harness/QSMC_Selftest.mqh': 'QSMC/Tests/QSMC_Selftest.mqh',
+        }.items():
+            self.assertIn(f'#include <{include}>', (ROOT/legacy).read_text())
 
 
 if __name__ == '__main__':

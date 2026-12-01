@@ -19,7 +19,7 @@
 
 ## Source harness
 
-`Tests/Harness/QSMC_Selftest.mqh` contains deterministic checks for configuration boundaries, lifecycle transitions, fingerprint/identity behavior, timeframe ordering, snapshot readiness, closed-bar structure, a constructed three-candle FVG retest, session evaluation, ambiguous ICT raids, tick-volume proxy labeling, profile construction, primary/secondary funnel registration, HTF/liquidity rejection reasons, risk guards, persisted UID dedupe, safety recovery latch, and preset parsing. The harness is source only; it has not been executed in this environment.
+`Include/QSMC/Tests/QSMC_Selftest.mqh` contains deterministic checks for configuration boundaries, lifecycle transitions, fingerprint/identity behavior, timeframe ordering, snapshot readiness, closed-bar structure, a constructed three-candle FVG retest, session evaluation, ambiguous ICT raids, tick-volume proxy labeling, profile construction, primary/secondary funnel registration, HTF/liquidity rejection reasons, risk guards, persisted UID dedupe, safety recovery latch, and preset parsing. Entry points use `<QSMC/Tests/...>`; legacy `Tests/Harness` headers only forward to this canonical location. The harness has not been executed in this environment.
 
 ## Strategy Tester scenarios to run
 

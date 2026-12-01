@@ -11,7 +11,7 @@ preset imports have not been compiled/run here. Calendar APIs, CSV parsing,
 Unicode/EOF semantics, file locks/flush/move, GVs, crashes/restarts and broker
 history/lifecycle remain unverified. The 23 terminal scenarios are all NOT_RUN.
 No market dataset, backtest, OOS performance result, forward-demo or broker order
-was produced. Eighteen host test methods are not a zero-warning compiler certificate.
+was produced. Nineteen host test methods are not a zero-warning compiler certificate.
 
 ## Deliberately incomplete execution/recovery
 

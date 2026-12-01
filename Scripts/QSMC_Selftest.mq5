@@ -1,6 +1,6 @@
 #property script_show_inputs
 #include <QSMC/QSMC.mqh>
-#include "../Tests/Harness/QSMC_Selftest.mqh"
+#include <QSMC/Tests/QSMC_Selftest.mqh>
 
 void OnStart()
 {

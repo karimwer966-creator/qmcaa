@@ -5,7 +5,22 @@
 **Machine-readable result:** `docs/local_host_results.json`
 **Result:** host PASS only; **not an MQL compile certificate or trading release**.
 
-## Commands and current results
+## Post-merge terminal-include follow-up
+
+A user-supplied MetaEditor log for `Experts/QSMC/QSMC_SafetySelftest.mq5` reported
+`file 'Tests\\Harness\\QSMC_SafetySelftest.mqh' not found` at line 4, column 10:
+**1 error, 0 warnings**. The file existed, but the wrapper depended on a nonstandard
+MQL5/Tests installation layout.
+
+Both terminal harness implementations now live under `Include/QSMC/Tests`; all three
+affected entry points use standard `<QSMC/Tests/...>` includes, and the two old
+repository paths retain forwarding headers. A host regression checks these paths.
+Current follow-up result: **19/19 host methods passed, 0 failed, 0 skipped; 96 MQL
+files passed structural checks; 96 include nodes, 324 local edges, zero cycles**.
+The corrected entry point has **not** been recompiled here, so MetaEditor success
+remains NOT RUN/UNKNOWN pending a new terminal log.
+
+## Original audit commands and results (source `31d5ed2`)
 
 | Check | Command | Executed result |
 |---|---|---|

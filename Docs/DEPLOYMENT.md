@@ -26,9 +26,13 @@ In MT5: File -> Open Data Folder. Copy:
 | Include/QSMC/** | MQL5/Include/QSMC/** |
 | Experts/QSMC/** | MQL5/Experts/QSMC/** |
 | Scripts/*.mq5 | MQL5/Scripts/*.mq5 |
-| Tests/Harness/** | MQL5/Tests/Harness/** |
 
-Keep these relative layouts for test includes. Presets may be loaded from the
+`Include/QSMC/Tests/**` contains the canonical terminal harnesses and is copied
+with `Include/QSMC/**`. Entry points include them as `<QSMC/Tests/...>`. The
+repository's legacy `Tests/Harness/*.mqh` files are forwarding headers only; they
+do not need to be installed and no `MQL5/Tests` directory is required.
+
+Presets may be loaded from the
 repository via Inputs -> Load. Tests/Fixtures is not deployable news; provision a
 reviewed dataset separately per tester agent when a scenario requires one.
 
