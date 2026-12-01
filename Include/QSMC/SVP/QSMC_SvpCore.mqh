@@ -202,35 +202,26 @@ public:
       m_poc = m_bins[pocBin].mid;
 
       //--- value area: expand from the POC over the highest volumes -----
-      bool used[QSMC_MAX_PROFILE_BINS];
-      for(int u=0;u<QSMC_MAX_PROFILE_BINS;u++) used[u]=false;
-      used[pocBin] = true;
       m_bins[pocBin].inValueArea = true;
       double accumulated = m_bins[pocBin].volume;
       double target = total * (m_valueAreaPct / 100.0);
 
-      while(accumulated < target)
+      int lowerBoundary=pocBin,upperBoundary=pocBin;
+      while(accumulated < target &&
+            (lowerBoundary>0 || upperBoundary+1<m_binCount))
       {
-         int bestBin = -1;
-         // nearest unused neighbour above and below the current area
-         for(int step = 1; step < m_binCount; step++)
-         {
-            int up   = pocBin + step;
-            int down = pocBin - step;
-            bool upOk   = (up   >= 0 && up   < m_binCount && !used[up]);
-            bool downOk = (down >= 0 && down < m_binCount && !used[down]);
-            if(!upOk && !downOk) break;
-
-            if(upOk && (!downOk || m_bins[up].volume >= m_bins[down].volume))
-            { bestBin = up; break; }
-            if(downOk)
-            { bestBin = down; break; }
-         }
-
-         if(bestBin < 0) break;
-         used[bestBin] = true;
-         m_bins[bestBin].inValueArea = true;
-         accumulated += m_bins[bestBin].volume;
+         int up=upperBoundary+1,down=lowerBoundary-1;
+         bool upOk=(up<m_binCount),downOk=(down>=0);
+         int bestBin=-1;
+         // Expand from the CURRENT contiguous value-area boundaries. Equal
+         // neighbor volume deterministically prefers the upper bin.
+         if(upOk && (!downOk || m_bins[up].volume>=m_bins[down].volume))bestBin=up;
+         else if(downOk)bestBin=down;
+         if(bestBin<0)break;
+         m_bins[bestBin].inValueArea=true;
+         accumulated+=m_bins[bestBin].volume;
+         if(bestBin==up)upperBoundary=up;
+         else lowerBoundary=down;
       }
 
       //--- VAH / VAL from the value area boundaries ---------------------

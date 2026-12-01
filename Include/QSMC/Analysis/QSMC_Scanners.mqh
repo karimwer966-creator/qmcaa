@@ -210,6 +210,7 @@ public:
 
    int                        Scans()     const { return m_scanCount; }
    int                        ZoneCount() const { return m_zones.Count(); }
+   int                        ZoneLookback() const { return m_zones.Lookback(); }
    int StructureCount() const { return m_structure.Count(); }
    bool GetStructurePoint(const int index,SQSMCStructurePoint &out) const
    {return m_structure.Get(index,out);}
@@ -282,6 +283,7 @@ public:
    //+---------------------------------------------------------------+
    bool Scan(const CQSMCMarketSnapshot &snap,
              const int lookback,
+             const int zoneLookback,
              const int left,
              const int right,
              const double tolerancePrice,
@@ -367,7 +369,7 @@ public:
       m_context.elliottSummary=m_elliott.note;
 
       //--- zones ------------------------------------------------------
-      m_zones.Build(snap, m_structure, slot, lookback, tolerancePrice, atr);
+      m_zones.Build(snap, m_structure, slot, zoneLookback, tolerancePrice, atr);
       CQSMCBreakOrderBlockModel::Evaluate(snap,slot,m_structure,m_zones,right,
                                           lookback,0.60,m_alternate);
       m_context.alternateStage=m_alternate.stage;

@@ -107,15 +107,13 @@ private:
       for(int i = 0; i < m_count; i++)
       {
          if(!OverlapsSameType(m_zones[i], zone)) continue;
-         // keep the newer zone geometry, accumulate interaction history
-         m_zones[i].top          = zone.top;
-         m_zones[i].bottom       = zone.bottom;
-         m_zones[i].created      = zone.created;
-         m_zones[i].createdShift = zone.createdShift;
-         m_zones[i].ageBars      = zone.ageBars;
-         m_zones[i].displacement = MathMax(m_zones[i].displacement, zone.displacement);
-         m_zones[i].touches      = MathMax(m_zones[i].touches, zone.touches) + 1;
-         m_zones[i].origin       = zone.origin;
+         // Structure points are newest-first. Never let an older overlapping
+         // zone replace newer geometry or mix the two records' mitigation and
+         // interaction state. The chosen zone was fully recomputed by Build.
+         if(zone.createdShift>m_zones[i].createdShift)return;
+         int stableId=m_zones[i].id;
+         m_zones[i]=zone;
+         m_zones[i].id=stableId;
          return;
       }
 

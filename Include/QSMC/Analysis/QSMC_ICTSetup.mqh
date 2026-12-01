@@ -79,7 +79,11 @@ private:
          {
             SQSMCStructurePoint point;
             if(!structure.Get(p,point))continue;
-            if(point.shift<=k || point.shift>sweepShift || point.shift-swingRight<k)continue;
+            // MSS may break an opposing pivot formed before or at the raid.
+            // Restricting pivots to point.shift<=sweepShift made the shipping
+            // right=2 sequence impossible once a later FVG retest is required.
+            // Confirmation must still be available at/before this MSS candle.
+            if(point.shift<=k || point.shift-swingRight<k)continue;
             bool wanted=(direction==QSMC_DIR_BUY?point.type==QSMC_SWING_HIGH:
                                                   point.type==QSMC_SWING_LOW);
             if(!wanted)continue;

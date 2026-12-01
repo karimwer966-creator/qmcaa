@@ -166,7 +166,7 @@ private:
       m_scanners.SetValueContext(m_svp.IsReady(),m_svp.Poc(),m_svp.Vah(),m_svp.Val());
       string scanWhy;
       double tolerance=(double)m_cfg.zone_tolerance_points*snap.Point();
-      if(!m_scanners.Scan(snap,m_cfg.structure_lookback,m_cfg.swing_left,
+      if(!m_scanners.Scan(snap,m_cfg.structure_lookback,m_cfg.zone_lookback,m_cfg.swing_left,
                           m_cfg.swing_right,tolerance,scanWhy))
       {
          m_analysisText=scanWhy;SetNoTrade(QSMC_ERR_INSUFFICIENT_DATA,"analysis",scanWhy);
