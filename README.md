@@ -9,9 +9,9 @@ but the broker path is intentionally unreachable and unverified.
 
 ## Verification status
 
-- **18 host test methods passed, zero skipped**, including 11 new analytical/data
-  selected cases against actual headers under C++ shims/fake terminal data; static
-  structure checks cover **94 MQL files**. See [current test report](docs/TEST_REPORT.md)
+- **19 host test methods passed, zero skipped**, including 11 analytical/data
+  selected cases against actual headers under C++ shims/fake terminal data and a
+  terminal-include regression; static structure checks cover **96 MQL files**. See [current test report](docs/TEST_REPORT.md)
   and [host evidence](docs/local_host_results.json).
 - **MQL compile errors/warnings UNKNOWN.** No MetaEditor/MT5/Wine available here.
 - The 42-check MQL safety suite, preset imports, calendar/CSV behavior, file locks,
@@ -36,8 +36,9 @@ but the broker path is intentionally unreachable and unverified.
 ## Start with isolated analysis only
 
 1. Read [deployment](Docs/DEPLOYMENT.md) and [known limitations](Docs/KNOWN_LIMITATIONS.md).
-2. Copy Include/QSMC, Experts/QSMC, Scripts and Tests/Harness into corresponding
-   MQL5 folders; do not install the whole repository blindly.
+2. Copy Include/QSMC (including its Tests subtree), Experts/QSMC and Scripts into
+   corresponding MQL5 folders; do not install the whole repository blindly. Terminal
+   test includes resolve as `<QSMC/Tests/...>`; legacy Tests/Harness forwarders are optional.
 3. Compile every entry point and inspect complete logs; target zero errors/warnings.
 4. First run the separate pure safety script/tester expert in an isolated terminal.
 5. Load a [gold analysis preset](Presets/README.md), verify imported inputs and keep

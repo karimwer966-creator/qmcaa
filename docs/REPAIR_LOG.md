@@ -77,3 +77,14 @@ It updates `README.md`, `Docs/ARCHITECTURE.md`, and `Docs/KNOWN_LIMITATIONS.md` 
 - No files were deleted merely because the static include graph did not reference them. Entry points, public facades, and notes can be externally consumed.
 - No blanket rewrite of dormant execution/recovery, generic liquidity semantics, or historical zone modeling was attempted without a clearer strategy/platform contract.
 - Historical documents and preset thresholds were not rewritten to imply a release or increased trading activity.
+
+## Post-merge terminal include repair
+
+A user-supplied MetaEditor error showed that the safety tester wrapper could not
+resolve `Tests\\Harness\\QSMC_SafetySelftest.mqh`. The implementations of both MQL
+harnesses were moved to `Include/QSMC/Tests`, the safety expert and two self-test
+scripts now use `<QSMC/Tests/...>`, and legacy repository headers forward to the
+canonical files. Deployment instructions no longer require a nonstandard MQL5/Tests
+folder. A host regression covers all three entry points and both forwarding headers;
+19 host methods and 96-source structural checks pass. Corrected MetaEditor compilation
+has not been run in this workspace and remains unverified.

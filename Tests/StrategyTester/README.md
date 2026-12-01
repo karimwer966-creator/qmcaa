@@ -16,9 +16,10 @@ Use the same source revision for compiler logs and runtime evidence. Save Expert
 Journal/tester logs and exported inputs/report. Redact credentials and identifiers
 before sharing. A successful OnInit alone is not a test pass.
 
-Copy the repository's Include/QSMC, Experts/QSMC, Scripts and Tests/Harness trees
-into the corresponding MQL5 subdirectories; relative test includes must resolve.
-Presets can be loaded from their repository location via Inputs -> Load. Provision
+Copy the repository's Include/QSMC (including Include/QSMC/Tests), Experts/QSMC
+and Scripts trees into the corresponding MQL5 subdirectories. Terminal harnesses
+use standard `<QSMC/Tests/...>` includes; legacy Tests/Harness forwarders need not
+be installed. Presets can be loaded from their repository location via Inputs -> Load. Provision
 news CSV separately into each tester agent's MQL5/Files sandbox when required.
 
 Compile every entry point individually, preserving separate logs:

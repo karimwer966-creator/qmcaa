@@ -1,7 +1,7 @@
 // Pure-contract script: does not touch account state or send requests.
 #property script_show_inputs
 #property strict
-#include "../Tests/Harness/QSMC_SafetySelftest.mqh"
+#include <QSMC/Tests/QSMC_SafetySelftest.mqh>
 void OnStart()
 {
    SQSMCSafetyTestReport report;

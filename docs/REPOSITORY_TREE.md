@@ -17,7 +17,7 @@
 | `docs/` | Historical inventory/audit/checkpoints plus this current engineering audit and evidence. |
 | `README.md` | Current safety posture and entry documentation. |
 
-## Source tree — 94 MQL files
+## Source tree — 96 MQL files
 
 ```text
 Experts/QSMC/
@@ -111,6 +111,9 @@ Include/QSMC/
 │   ├── QSMC_SvpLiquidity.mqh
 │   ├── QSMC_SvpVolumeProfile.mqh
 │   └── QSMC_SvpZones.mqh
+├── Tests/
+│   ├── QSMC_SafetySelftest.mqh
+│   └── QSMC_Selftest.mqh
 └── Safety/
     ├── QSMC_Diagnostics.mqh
     ├── QSMC_EntryFilters.mqh
@@ -126,11 +129,11 @@ Scripts/
 ├── QSMC_SafetySelftest.mq5
 └── QSMC_Selftest.mq5
 Tests/Harness/
-├── QSMC_SafetySelftest.mqh
-└── QSMC_Selftest.mqh
+├── QSMC_SafetySelftest.mqh    [legacy forwarding header]
+└── QSMC_Selftest.mqh          [legacy forwarding header]
 ```
 
-Static include resolution found 322 local edges and no cycles. Eight nodes have no incoming local include: the EA/scripts/test entries, public aggregator, `QSMC_ZonesPublic.mqh`, and `QSMC_ArbiterNotes.mqh`. This is informational only and is not evidence that public/external consumers do not exist.
+Static include resolution found 324 local edges and no cycles. Ten nodes have no incoming local include: the EA/scripts/test entries, public aggregator, `QSMC_ZonesPublic.mqh`, `QSMC_ArbiterNotes.mqh`, and two legacy forwarding headers. This is informational only and is not evidence that public/external consumers do not exist.
 
 ## Host tests, fixtures, and terminal matrix
 

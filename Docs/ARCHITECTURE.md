@@ -80,7 +80,7 @@ from API success. See [persistence checkpoint](../docs/05_PERSISTENCE_CHECKPOINT
 
 ## Verification
 
-18 host test methods (including 11 new selected analytical/data cases) and a
-94-source structural check passed. Actual MQL compilation, 42-check pure terminal
+19 host test methods (including 11 selected analytical/data cases and terminal
+include resolution) and a 96-source structural check passed. Actual MQL compilation, 42-check pure terminal
 suite, locks/storage/calendar/CSV/restart/broker integration remain NOT RUN/UNKNOWN.
 No release, strategy correctness or profitability claim. See `docs/TEST_REPORT.md`.

@@ -1,7 +1,7 @@
 // Tester wrapper for pure contracts. Not a strategy or broker execution test.
 #property strict
 #property version "1.000"
-#include "../../Tests/Harness/QSMC_SafetySelftest.mqh"
+#include <QSMC/Tests/QSMC_SafetySelftest.mqh>
 int g_safetyFailures=-1;
 int OnInit()
 {
