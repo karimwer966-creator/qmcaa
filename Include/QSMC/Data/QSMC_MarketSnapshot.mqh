@@ -50,9 +50,7 @@ private:
 
    int CountOf(const int slot) const
    {
-      if(slot == QSMC_SNAP_EXEC) return ArraySize(m_exec);
-      if(slot == QSMC_SNAP_HTF)  return ArraySize(m_htf);
-      if(slot == QSMC_SNAP_LTF)  return ArraySize(m_ltf);
+      if(ValidSlot(slot))return m_count[slot];
       return 0;
    }
 
@@ -85,11 +83,18 @@ public:
    //--- construction (used only by CQSMCMarketData) -------------------
    bool AttachBars(const int slot, const MqlRates &rates[], const int count)
    {
-      if(!ValidSlot(slot) || count < 0) return false;
+      if(!ValidSlot(slot) || count < 0 || ArraySize(rates) < count) return false;
 
-      if(slot == QSMC_SNAP_EXEC) ArrayResize(m_exec, count);
-      if(slot == QSMC_SNAP_HTF)  ArrayResize(m_htf, count);
-      if(slot == QSMC_SNAP_LTF)  ArrayResize(m_ltf, count);
+      int resized = -1;
+      if(slot == QSMC_SNAP_EXEC) resized = ArrayResize(m_exec, count);
+      if(slot == QSMC_SNAP_HTF)  resized = ArrayResize(m_htf, count);
+      if(slot == QSMC_SNAP_LTF)  resized = ArrayResize(m_ltf, count);
+      if(resized != count)
+      {
+         m_count[slot] = 0;
+         m_lastBarTime[slot] = 0;
+         return false;
+      }
 
       for(int i = 0; i < count; i++)
       {
@@ -98,7 +103,7 @@ public:
          if(slot == QSMC_SNAP_LTF)  m_ltf[i]  = rates[i];
       }
       m_count[slot] = count;
-      if(count > 0) m_lastBarTime[slot] = rates[0].time;
+      m_lastBarTime[slot] = (count > 0 ? rates[0].time : 0);
       return true;
    }
 
@@ -149,9 +154,14 @@ public:
          m_count[i]       = 0;
          m_lastBarTime[i] = 0;
       }
+      m_symbol="";
+      for(int i=0;i<QSMC_SNAP_SLOTS;i++)m_tf[i]=PERIOD_CURRENT;
       m_captured = 0;
       m_bid      = 0.0;
       m_ask      = 0.0;
+      m_point=0.0;m_digits=0;m_tickValue=0.0;m_tickSize=0.0;
+      m_volumeMin=0.0;m_volumeMax=0.0;m_volumeStep=0.0;
+      m_stopsLevel=0;m_freezeLevel=0;m_closedOnly=true;
       m_spreadPoints = 0;
    }
 
@@ -183,15 +193,15 @@ public:
 
    bool IsUsable() const
    {
-      return (ArraySize(m_exec) > 10 && m_bid > 0.0 && m_ask > 0.0 && m_point > 0.0);
+      return (m_count[QSMC_SNAP_EXEC] > 10 && m_bid > 0.0 && m_ask > 0.0 && m_point > 0.0);
    }
 
    bool Bar(const int slot, const int index, MqlRates &out) const
    {
       if(!ValidSlot(slot) || index < 0) return false;
-      if(slot == QSMC_SNAP_EXEC && index < ArraySize(m_exec)) { out = m_exec[index]; return true; }
-      if(slot == QSMC_SNAP_HTF  && index < ArraySize(m_htf))  { out = m_htf[index];  return true; }
-      if(slot == QSMC_SNAP_LTF  && index < ArraySize(m_ltf))  { out = m_ltf[index];  return true; }
+      if(slot == QSMC_SNAP_EXEC && index < m_count[slot]) { out = m_exec[index]; return true; }
+      if(slot == QSMC_SNAP_HTF  && index < m_count[slot])  { out = m_htf[index];  return true; }
+      if(slot == QSMC_SNAP_LTF  && index < m_count[slot])  { out = m_ltf[index];  return true; }
       return false;
    }
 
@@ -237,14 +247,17 @@ public:
    double Atr(const int slot, const int period, const int startIndex = 0) const
    {
       int count = CountOf(slot);
-      if(period <= 0 || count < period + startIndex + 2) return 0.0;
+      if(startIndex < 0 || period <= 0 || count < period + startIndex + 1) return 0.0;
 
       double sum = 0.0;
-      for(int i = startIndex + 1; i <= startIndex + period; i++)
+      // Series bar i's previous chronological close is i+1. Include the
+      // requested bar and exactly period true ranges; this is simple ATR,
+      // deliberately not represented as Wilder-smoothed iATR.
+      for(int i = startIndex; i < startIndex + period; i++)
       {
          double h = High(slot, i);
          double l = Low(slot, i);
-         double pc = Close(slot, i - 1);
+         double pc = Close(slot, i + 1);
          double tr = MathMax(h - l, MathMax(MathAbs(h - pc), MathAbs(l - pc)));
          sum += tr;
       }
@@ -254,17 +267,18 @@ public:
    double Ema(const int slot, const int period, const int index = 0) const
    {
       int count = CountOf(slot);
-      if(period <= 1 || count < period + index) return 0.0;
+      if(index < 0 || period <= 1 || count < period + index) return 0.0;
 
       double k = 2.0 / ((double)period + 1.0);
-      // seed with simple average of the oldest `period` closes in the window
-      int seedStart = index + period - 1;
+      // Seed once from the oldest available period closes, then recurse
+      // chronologically toward the requested (newer) index. No observation is
+      // included in both the SMA seed and a later recursion step.
       double ema = 0.0;
-      for(int i = 0; i < period; i++)
-         ema += Close(slot, seedStart - i);
+      for(int i = count - period; i < count; i++)
+         ema += Close(slot, i);
       ema /= (double)period;
 
-      for(int j = seedStart - 1; j >= index; j--)
+      for(int j = count - period - 1; j >= index; j--)
          ema = Close(slot, j) * k + ema * (1.0 - k);
 
       return ema;

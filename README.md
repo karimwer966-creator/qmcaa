@@ -9,14 +9,16 @@ but the broker path is intentionally unreachable and unverified.
 
 ## Verification status
 
-- **16 host tests passed, zero skipped**, including actual MQL-compatible helper
-  headers under C++ shims/fake stores/broker history; static structure checks cover
-  **94 MQL files**. See [host evidence](docs/phase7_host_results.json).
+- **18 host test methods passed, zero skipped**, including 11 new analytical/data
+  selected cases against actual headers under C++ shims/fake terminal data; static
+  structure checks cover **94 MQL files**. See [current test report](docs/TEST_REPORT.md)
+  and [host evidence](docs/local_host_results.json).
 - **MQL compile errors/warnings UNKNOWN.** No MetaEditor/MT5/Wine available here.
 - The 42-check MQL safety suite, preset imports, calendar/CSV behavior, file locks,
   crash/restart recovery, backtests and forward-demo tests are **NOT RUN**.
 - Host PASS is not a trading release, a compile certificate or profitability evidence.
-  Open analytical audit findings remain; no strategy correctness claim is made.
+  Targeted analytical/data defects were repaired with red-to-green host cases, but
+  historical causality, runtime and terminal risks remain; no strategy performance claim is made.
 
 ## Implemented source foundations
 
@@ -77,6 +79,9 @@ work as well as Git HEAD. No terminal execution is performed by this command.
   [execution safety](Docs/EXECUTION_SAFETY.md), [migration restrictions](Docs/MIGRATION_PLAN.md).
 - [Terminal matrix](Tests/StrategyTester/README.md), [test context](Docs/TESTING.md),
   [changelog](Docs/CHANGELOG.md), [final checkpoint](docs/07_FINAL_HANDOVER.md).
+- [Current architecture audit](docs/ARCHITECTURE_AUDIT.md), [defect report](docs/BUG_REPORT.md),
+  [repair log](docs/REPAIR_LOG.md), [test report](docs/TEST_REPORT.md),
+  [technical debt](docs/TECHNICAL_DEBT.md), and [repository tree](docs/REPOSITORY_TREE.md).
 - [Historical inventory](docs/00_INVENTORY.md) and [38-finding audit](docs/01_AUDIT_REPORT.md)
   describe the pre-remediation baseline. Later checkpoint reports document source
   changes; **no finding is certified closed** by host checks alone.

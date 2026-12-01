@@ -100,24 +100,28 @@ public:
          double olderLow=snap.Low(slot,i+2);
          SQSMCFairValueGap gap;gap.Reset();
          double width=0.0;
+         // Historical width and eligibility use volatility available when the
+         // three-bar gap completed, not today's changing ATR.
+         double formationAtr=snap.Atr(slot,14,i);
+         if(formationAtr<=0.0)continue;
 
          if(olderLow>newerHigh+QSMC_EPSILON)
          {
-            gap.direction=QSMC_FVG_BULLISH;
+            gap.direction=QSMC_FVG_BEARISH;
             gap.bottom=newerHigh;
             gap.top=olderLow;
             width=gap.top-gap.bottom;
          }
          else if(olderHigh<newerLow-QSMC_EPSILON)
          {
-            gap.direction=QSMC_FVG_BEARISH;
+            gap.direction=QSMC_FVG_BULLISH;
             gap.bottom=olderHigh;
             gap.top=newerLow;
             width=gap.top-gap.bottom;
          }
-         if(width<=0.0 || width/atr<minGapAtr)continue;
+         if(width<=0.0 || width/formationAtr<minGapAtr)continue;
 
-         gap.sizeAtr=width/atr;
+         gap.sizeAtr=width/formationAtr;
          gap.formed=snap.BarTime(slot,i);
          gap.formedShift=i;
          gap.ageBars=i-newest;

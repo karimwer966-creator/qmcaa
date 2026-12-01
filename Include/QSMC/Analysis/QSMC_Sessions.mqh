@@ -194,18 +194,35 @@ public:
          }
       }
 
-      // Two-day rolling ranges are enough for the selected session-sweep
-      // setup and bound the historical scan cost.
-      for(int i=newest;i<snap.BarCount(slot);i++)
+      // Keep only completed sessions relative to this exact bar. A wrapping
+      // session evaluated after midnight has a start day of yesterday, but is
+      // still current—not previous-day liquidity.
+      datetime currentKeys[QSMC_SESSION_COUNT];
+      datetime previousKeys[QSMC_SESSION_COUNT];
+      for(int s=0;s<QSMC_SESSION_COUNT;s++)
+      {
+         currentKeys[s]=currentDay;
+         previousKeys[s]=previousDay;
+         if(starts[s]>ends[s] && minute<starts[s])
+         {
+            currentKeys[s]=previousDay;
+            previousKeys[s]=currentDay-2*86400;
+         }
+      }
+      for(int i=newest+1;i<snap.BarCount(slot);i++)
       {
          datetime t=snap.BarTime(slot,i);
          if(t<=0)continue;
+         if(t<currentDay-2*86400)break;
          for(int s=0;s<QSMC_SESSION_COUNT;s++)
          {
             if(starts[s]==ends[s] || !InWindow(MinuteOfDay(t),starts[s],ends[s]))continue;
             datetime key=SessionDay(t,starts[s],ends[s]);
-            if(key!=currentDay && key!=previousDay)continue;
-            IncludeBar(out.ranges[s],key==previousDay,snap.High(slot,i),snap.Low(slot,i));
+            if(out.ranges[s].activeNow && key==currentKeys[s])continue;
+            if(key==currentKeys[s])
+               IncludeBar(out.ranges[s],false,snap.High(slot,i),snap.Low(slot,i));
+            else if(key==previousKeys[s])
+               IncludeBar(out.ranges[s],true,snap.High(slot,i),snap.Low(slot,i));
          }
       }
 

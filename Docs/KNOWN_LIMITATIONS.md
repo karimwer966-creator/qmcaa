@@ -11,7 +11,7 @@ preset imports have not been compiled/run here. Calendar APIs, CSV parsing,
 Unicode/EOF semantics, file locks/flush/move, GVs, crashes/restarts and broker
 history/lifecycle remain unverified. The 23 terminal scenarios are all NOT_RUN.
 No market dataset, backtest, OOS performance result, forward-demo or broker order
-was produced. Sixteen host tests are not a zero-warning compiler certificate.
+was produced. Eighteen host test methods are not a zero-warning compiler certificate.
 
 ## Deliberately incomplete execution/recovery
 
@@ -70,21 +70,19 @@ Synchronous calendar/file/history calls can delay the EA thread, even though ent
 vetoes do not logically gate risk monitoring. Point caps are not universal gold
 price-unit limits; exact symbol/suffix and runtime metadata must be reviewed.
 
-## Analytical correctness is still open
+## Analytical correctness is improved but not platform-certified
 
-Phases 3–8 did not alter analytical rules or validate their profitability. In
-particular, the baseline audit identifies:
+The current engineering audit repaired QSMC-019/020/021/023/026/027/034, the FVG
+formation-ATR portion of QSMC-022, and zone-lookback wiring, plus snapshot/readiness/
+tick integrity defects. Eleven new selected host cases failed on the starting source
+and pass after repair. See `docs/BUG_REPORT.md` and `docs/TEST_REPORT.md`.
 
-- QSMC-019 inverted FVG labels; QSMC-020 ATR true-range indexing.
-- QSMC-021 incompatible default ICT index constraints; QSMC-022 historical causality.
-- QSMC-023 SVP value-area termination; QSMC-026 EMA seed double-counting.
-- QSMC-027 midnight analytical range ownership; QSMC-034 zone geometry/mitigation.
-- QSMC-035 sweep timing; QSMC-036 public analytical validity envelopes.
-
-Other data validation, lifecycle/UI/logging/performance findings also need platform
-and semantic review. Analytical candidates, overlays, RUNNING or passing historical
-fixtures are not validated entry recommendations. Volume proxies are not true
-order flow; scores are not calibrated probabilities; Elliott labels are heuristic.
+Full historical prefix replay/causality, generic liquidity metadata (QSMC-035),
+public envelope contracts (QSMC-036), and MQL/Strategy Tester verification remain open.
+Other lifecycle/UI/logging/performance findings also need platform and semantic review.
+Analytical candidates, overlays, RUNNING or passing fixtures are not validated entry
+recommendations. Volume proxies are not true order flow; scores are not calibrated
+probabilities; Elliott labels are heuristic, and no profitability claim is made.
 
 ## Documentation portability
 

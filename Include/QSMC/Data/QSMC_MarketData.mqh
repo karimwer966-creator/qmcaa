@@ -56,6 +56,9 @@ public:
       if(!CQSMCTimeframeManager::ValidateOrdering(htf, execTf, ltf, err)) return false;
       if(bars < 100) return false;
 
+      m_snapshot.Reset();
+      m_refreshCount = 0;
+      for(int i=0;i<QSMC_SNAP_SLOTS;i++)m_lastBar[i]=0;
       m_provider    = provider;
       m_symbol      = symbol;
       m_execTf      = execTf;
@@ -93,7 +96,18 @@ public:
       if(!m_provider.GetTick(tick))
       {
          m_snapshot.Reset();
-         res.Set(QSMC_ERR_DATA_NOT_READY, "no tick available");
+         res.Set(QSMC_ERR_DATA_NOT_READY, "no valid tick available");
+         return false;
+      }
+      datetime captured=tick.time;
+      if(tick.time_msc>0)captured=(datetime)(tick.time_msc/1000);
+      datetime serverNow=TimeCurrent();
+      double point=m_provider.Point();
+      if(captured<=0 || (serverNow>0 && captured>serverNow) ||
+         !MathIsValidNumber(point) || point<=0.0)
+      {
+         m_snapshot.Reset();
+         res.Set(QSMC_ERR_DATA_INVALID,"tick timestamp/point is invalid");
          return false;
       }
 
@@ -127,8 +141,8 @@ public:
       m_snapshot.SetSymbol(m_symbol);
       m_snapshot.SetTimeframes(m_execTf, m_htf, m_ltf);
       m_snapshot.SetClosedOnly(m_closedOnly);
-      m_snapshot.SetQuote(tick.bid, tick.ask, m_provider.Point(),
-                          m_provider.SpreadPoints());
+      m_snapshot.SetQuote(tick.bid, tick.ask, point,
+                          (int)MathRound((tick.ask-tick.bid)/point));
       m_snapshot.SetContract(m_provider.Digits(),
                              m_provider.TickValue(),
                              m_provider.TickSize(),
@@ -150,7 +164,7 @@ public:
          return false;
       }
 
-      m_snapshot.SetCaptured(TimeCurrent());
+      m_snapshot.SetCaptured(captured);
 
       string err;
       if(!CQSMCDataValidator::ValidateSnapshot(m_snapshot, err))

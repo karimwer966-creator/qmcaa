@@ -48,6 +48,11 @@ public:
       m_minBars     = minBars;
       m_initialised = true;
       m_state       = QSMC_READY_UNKNOWN;
+      m_reason      = "not evaluated";
+      m_checked     = 0;
+      m_execBarsBehind = 0;
+      m_htfBarsBehind  = 0;
+      m_ltfBarsBehind  = 0;
       return true;
    }
 
@@ -83,11 +88,11 @@ public:
       }
 
       if(snap.BarCount(QSMC_SNAP_EXEC) < m_minBars ||
-         snap.BarCount(QSMC_SNAP_HTF)  < 50 ||
+         snap.BarCount(QSMC_SNAP_HTF)  < 51 ||
          snap.BarCount(QSMC_SNAP_LTF)  < 50)
       {
          m_state  = QSMC_READY_NOT_READY;
-         m_reason = StringFormat("insufficient history (%d/%d/%d, need %d/50/50)",
+         m_reason = StringFormat("insufficient history (%d/%d/%d, need %d/51/50)",
                                  snap.BarCount(QSMC_SNAP_EXEC),
                                  snap.BarCount(QSMC_SNAP_HTF),
                                  snap.BarCount(QSMC_SNAP_LTF), m_minBars);
