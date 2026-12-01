@@ -62,7 +62,8 @@ public:
       {
          ResetLastError();
          int copied = CopyRates(m_symbol, tf, 0, count, rates);
-         if(copied > 0)
+         if(copied > 0 &&
+            SeriesInfoInteger(m_symbol,tf,SERIES_SYNCHRONIZED)!=0)
          {
             ArraySetAsSeries(rates, true);
             m_lastCopied = copied;
@@ -104,7 +105,8 @@ public:
       if(!m_initialised) return false;
       ResetLastError();
       if(!SymbolInfoTick(m_symbol, tick)) return false;
-      return (tick.ask > 0.0 && tick.bid > 0.0);
+      return (tick.time>0 && MathIsValidNumber(tick.ask) && MathIsValidNumber(tick.bid) &&
+              tick.ask > 0.0 && tick.bid > 0.0 && tick.ask>=tick.bid);
    }
 
    //--- symbol metadata ---------------------------------------------

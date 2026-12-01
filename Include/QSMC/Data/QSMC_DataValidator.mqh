@@ -27,10 +27,12 @@ public:
 
       for(int i = 0; i < count; i++)
       {
-         if(rates[i].high <= 0.0 || rates[i].low <= 0.0 ||
+         if(!MathIsValidNumber(rates[i].high) || !MathIsValidNumber(rates[i].low) ||
+            !MathIsValidNumber(rates[i].open) || !MathIsValidNumber(rates[i].close) ||
+            rates[i].high <= 0.0 || rates[i].low <= 0.0 ||
             rates[i].open <= 0.0 || rates[i].close <= 0.0)
          {
-            err = label + ": non-positive price at bar " + IntegerToString(i);
+            err = label + ": non-finite/non-positive price at bar " + IntegerToString(i);
             return false;
          }
          if(rates[i].high < rates[i].low)
@@ -77,9 +79,16 @@ public:
          return false;
       }
 
-      if(snap.Ask() < snap.Bid())
+      if(!MathIsValidNumber(snap.Bid()) || !MathIsValidNumber(snap.Ask()) ||
+         !MathIsValidNumber(snap.Point()) || snap.Ask() < snap.Bid())
       {
-         err = "snapshot: ask below bid";
+         err = "snapshot: non-finite quote or ask below bid";
+         return false;
+      }
+
+      if(snap.Captured()<=0)
+      {
+         err = "snapshot: capture clock unavailable";
          return false;
       }
 
@@ -135,7 +144,7 @@ public:
       if(barTime <= 0 || periodSeconds <= 0) return true;
 
       long age = (long)now - (long)barTime;
-      if(age < 0) return false;                   // clock skew: not stale
+      if(age < 0) return true;                    // future timestamps are invalid/stale
       barsBehind = (int)(age / periodSeconds);
       return (barsBehind > maxBarsBehind);
    }
