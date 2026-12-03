@@ -234,6 +234,23 @@ void TestZoneMerge()
    }
    assert(foundNewer);
 }
+void TestZoneConfirmation()
+{
+   CQSMCMarketSnapshot snap=Blank(40);std::vector<MqlRates> bars(40);
+   for(int i=0;i<40;i++)Bar(bars[(size_t)i],g_qsmc_host_now-i*900,100.0,100.5,99.5,100.0);
+   const datetime formed=bars[2].time;string why;
+   // An ordinary bullish touch with a close above mid is not a rejection pattern.
+   Bar(bars[1],g_qsmc_host_now-900,100.0,100.8,99.8,100.7);
+   Attach(snap,bars);
+   assert(!CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_BUY,formed,why));
+   Bar(bars[1],g_qsmc_host_now-900,100.3,100.5,99.5,100.4);
+   Attach(snap,bars);
+   assert(CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_BUY,formed,why));
+   assert(!CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_SELL,formed,why));
+   assert(!CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_BUY,bars[1].time,why));
+   snap.SetClosedOnly(false);
+   assert(!CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_BUY,formed,why));
+}
 void TestClosedHtfBias()
 {
    CQSMCMarketSnapshot snap=Blank(80);
@@ -282,6 +299,7 @@ int main(int argc,char **argv)
    else if(test=="wrapping_session")TestWrappingSession();
    else if(test=="zone_lookback")TestZoneLookback();
    else if(test=="closed_htf_bias")TestClosedHtfBias();
+   else if(test=="zone_confirmation")TestZoneConfirmation();
    else if(test=="ict_chronology")TestIctChronology();
    else if(test=="zone_merge")TestZoneMerge();
    else return 2;
@@ -302,7 +320,7 @@ int main(int argc,char **argv)
             cpp.write_text(source)
             subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror',
                             '-Wno-unused-parameter','-I',tmp,'-I',str(ROOT),str(cpp),'-o',str(binary)],check=True)
-            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias'):
+            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation'):
                 with self.subTest(case=case):
                     subprocess.run([str(binary),case],check=True)
 

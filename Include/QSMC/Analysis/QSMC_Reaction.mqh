@@ -45,7 +45,8 @@ public:
    static bool Evaluate(const CQSMCMarketSnapshot &snap,
                         const int slot,
                         const SQSMCZone &zone,
-                        SQSMCReactionResult &out)
+                        SQSMCReactionResult &out,
+                        const bool currentOnly = false)
    {
       out.Reset();
 
@@ -59,12 +60,12 @@ public:
       double bestScore = 0.0;
 
       //--- scan the last three closed bars for a rejection ------------
-      for(int i = newest; i < newest + 3; i++)
+      for(int i = newest; i < newest + (currentOnly ? 1 : 3); i++)
       {
          double lo = snap.Low(slot, i);
          double hi = snap.High(slot, i);
          bool touched = (lo <= zone.top + QSMC_EPSILON && hi >= zone.bottom - QSMC_EPSILON);
-         if(!touched) continue;
+         if(!touched || (zone.created > 0 && snap.BarTime(slot,i) <= zone.created)) continue;
 
          out.touched = true;
          double score = 0.0;
@@ -110,7 +111,7 @@ public:
             if(snap.Close(slot, i) < zone.Mid()) score += 0.15;
          }
 
-         if(score > bestScore)
+         if(pattern != QSMC_PATTERN_NONE && score > bestScore)
          {
             bestScore = score;
             out.pattern = pattern;
@@ -138,6 +139,26 @@ public:
 
       out.reason = "zone touched but no rejection pattern";
       return false;
+   }
+
+   // A candidate requires a pattern on the current completed retest bar,
+   // after the supplied zone formation time. Forming-bar mode cannot confirm.
+   static bool ConfirmCurrent(const CQSMCMarketSnapshot &snap,const int slot,
+                              const double bottom,const double top,
+                              const ENUM_QSMC_DIRECTION direction,const datetime formed,
+                              string &why)
+   {
+      why="waiting for closed-bar zone rejection";
+      if(snap.NewestIndex()<1 || formed<=0 || bottom<=0.0 || top<=bottom ||
+         (direction!=QSMC_DIR_BUY && direction!=QSMC_DIR_SELL))return false;
+      SQSMCZone zone;zone.Reset();
+      zone.bottom=bottom;zone.top=top;zone.created=formed;
+      zone.type=(direction==QSMC_DIR_BUY?QSMC_ZONE_DEMAND:QSMC_ZONE_SUPPLY);
+      SQSMCReactionResult reaction;
+      if(!Evaluate(snap,slot,zone,reaction,true) || reaction.direction!=direction)
+      {why="waiting for closed-bar rejection at this zone: "+reaction.reason;return false;}
+      why=reaction.reason;
+      return true;
    }
 };
 

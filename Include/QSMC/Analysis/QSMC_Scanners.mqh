@@ -362,6 +362,18 @@ public:
       m_context.ictCandidate=m_ict.candidate;
       m_context.ictDirection=m_ict.direction;
       m_context.ictConfluence=m_ict.confluenceScore;
+      if(m_context.ictCandidate)
+      {
+         string confirmation;
+         if(!CQSMCReaction::ConfirmCurrent(snap,slot,m_ict.fvgBottom,m_ict.fvgTop,
+                                           m_ict.direction,m_ict.fvgTime,confirmation))
+         {
+            m_context.ictCandidate=false;
+            m_context.ictStage="WAIT_ZONE_CONFIRMATION";
+            m_context.ictSummary=confirmation;
+         }
+         else m_context.ictSummary+="; "+confirmation;
+      }
       m_context.orderFlowSummary=(m_orderFlow.ready?
                                  StringFormat("%s RVOL %.2f pressure %.2f (proxy)",
                                               m_orderFlow.label,m_orderFlow.relativeVolume,
@@ -379,7 +391,20 @@ public:
       m_context.alternateBreakLevel=m_alternate.breakLevel;
       m_context.alternateObTop=m_alternate.orderBlock.top;
       m_context.alternateObBottom=m_alternate.orderBlock.bottom;
-      m_context.alternateConfluence=(m_alternate.candidate?
+      if(m_context.alternateCandidate)
+      {
+         string confirmation;
+         if(!CQSMCReaction::ConfirmCurrent(snap,slot,m_alternate.orderBlock.bottom,
+                                           m_alternate.orderBlock.top,m_alternate.direction,
+                                           m_alternate.orderBlock.created,confirmation))
+         {
+            m_context.alternateCandidate=false;
+            m_context.alternateStage="WAIT_ZONE_CONFIRMATION";
+            m_context.alternateSummary=confirmation;
+         }
+         else m_context.alternateSummary+="; "+confirmation;
+      }
+      m_context.alternateConfluence=(m_context.alternateCandidate?
                                      MathMin(80.0,55.0+10.0*m_alternate.displacementAtr):0.0);
       m_context.zoneCount = m_zones.Count();
 
