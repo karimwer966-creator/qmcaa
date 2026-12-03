@@ -250,6 +250,62 @@ void TestZoneMerge()
    }
    assert(foundNewer);
 }
+void TestLiquidityChronology()
+{
+   CQSMCMarketSnapshot snap=Blank(40);std::vector<MqlRates> bars(40);
+   for(int i=0;i<40;i++)Bar(bars[(size_t)i],g_qsmc_host_now-i*900,100.0,100.5,99.5,100.0);
+   // The newer pivot is 104; its sweep is shift 3. The older 106 pivot
+   // is swept more recently at shift 2, whose close is above 104.
+   Bar(bars[12],g_qsmc_host_now-12*900,100.0,106.0,99.0,100.0);
+   Bar(bars[8],g_qsmc_host_now-8*900,100.0,104.0,99.0,100.0);
+   Bar(bars[3],g_qsmc_host_now-3*900,100.0,105.0,99.0,100.0);
+   Bar(bars[2],g_qsmc_host_now-2*900,105.0,107.0,103.0,105.5);
+   Attach(snap,bars);
+   CQSMCStructure structure;assert(structure.Detect(snap,QSMC_SNAP_EXEC,30,2,2));
+   CQSMCLiquidityValue levels;assert(levels.Detect(snap,structure,QSMC_SNAP_EXEC,30,0.01));
+   bool first=false,second=false;
+   for(int i=0;i<levels.Count();i++)
+   {
+      SQSMCLevel level;assert(levels.Get(i,level));
+      if(level.swept)assert(level.available>0 && level.sweepTime>level.available);
+      if(level.IsUpper() && std::abs(level.price-104.0)<1e-9)
+         {assert(level.swept && level.sweepTime==bars[3].time);first=true;}
+      if(level.IsUpper() && std::abs(level.price-106.0)<1e-9)
+         {assert(level.swept && level.sweepTime==bars[2].time);second=true;}
+   }
+   assert(first && second);
+   SQSMCLevel recent;assert(levels.RecentSweep(true,recent));
+   assert(std::abs(recent.price-106.0)<1e-9 && recent.sweepTime==bars[2].time);
+
+   // Even with a broad tolerance, upper and lower references stay distinct.
+   assert(levels.Detect(snap,structure,QSMC_SNAP_EXEC,30,10.0));
+   bool upper=false,lower=false;
+   for(int i=0;i<levels.Count();i++)
+   {SQSMCLevel level;assert(levels.Get(i,level));upper|=level.IsUpper();lower|=level.IsLower();
+    if(level.swept)assert(level.sweepTime>level.available);}
+   assert(upper && lower);
+
+   // A pivot that contributes to the equal-high level is not its own sweep:
+   // it occurred before the second pivot was confirmed.
+   for(int i=0;i<40;i++)Bar(bars[(size_t)i],g_qsmc_host_now-i*900,100.0,100.5,99.5,100.0);
+   Bar(bars[10],g_qsmc_host_now-10*900,105.5,105.95,105.0,105.5);
+   Bar(bars[4],g_qsmc_host_now-4*900,105.5,106.0,105.0,105.5);
+   Attach(snap,bars);assert(structure.Detect(snap,QSMC_SNAP_EXEC,30,2,2));
+   assert(levels.Detect(snap,structure,QSMC_SNAP_EXEC,30,0.10));
+   bool equalFound=false;
+   for(int i=0;i<levels.Count();i++)
+   {SQSMCLevel level;assert(levels.Get(i,level));
+    if(level.type==QSMC_LEVEL_EQUAL_HIGH){assert(!level.swept);equalFound=true;}}
+   assert(equalFound);
+   Bar(bars[1],g_qsmc_host_now-900,105.5,106.2,105.0,105.5);
+   Attach(snap,bars);assert(structure.Detect(snap,QSMC_SNAP_EXEC,30,2,2));
+   assert(levels.Detect(snap,structure,QSMC_SNAP_EXEC,30,0.10));
+   equalFound=false;
+   for(int i=0;i<levels.Count();i++)
+   {SQSMCLevel level;assert(levels.Get(i,level));
+    if(level.type==QSMC_LEVEL_EQUAL_HIGH){assert(level.swept && level.sweepTime==bars[1].time);equalFound=true;}}
+   assert(equalFound);
+}
 void TestZoneBreakdown()
 {
    CQSMCMarketSnapshot snap=Blank(20);SQSMCZone z;z.Reset();
@@ -392,6 +448,7 @@ int main(int argc,char **argv)
    else if(test=="proxy_quality")TestProxyQuality();
    else if(test=="zone_distance")TestZoneDistance();
    else if(test=="zone_breakdown")TestZoneBreakdown();
+   else if(test=="liquidity_chronology")TestLiquidityChronology();
    else if(test=="ict_chronology")TestIctChronology();
    else if(test=="zone_merge")TestZoneMerge();
    else return 2;
@@ -412,7 +469,7 @@ int main(int argc,char **argv)
             cpp.write_text(source)
             subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror',
                             '-Wno-unused-parameter','-I',tmp,'-I',str(ROOT),str(cpp),'-o',str(binary)],check=True)
-            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality','proxy_quality','zone_distance','zone_breakdown'):
+            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality','proxy_quality','zone_distance','zone_breakdown','liquidity_chronology'):
                 with self.subTest(case=case):
                     subprocess.run([str(binary),case],check=True)
 
