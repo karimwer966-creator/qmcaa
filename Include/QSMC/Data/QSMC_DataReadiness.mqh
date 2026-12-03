@@ -28,6 +28,18 @@ private:
    int             m_execBarsBehind;
    int             m_htfBarsBehind;
    int             m_ltfBarsBehind;
+   int             m_gapCounts[QSMC_SNAP_SLOTS];
+
+   // A missing time bucket is observed, not classified as a market closure.
+   int CountTimeGaps(const CQSMCMarketSnapshot &snap,const int slot) const
+   {
+      int seconds=(int)PeriodSeconds(snap.Tf(slot));
+      if(seconds<=0)return 0;
+      int gaps=0;
+      for(int i=1;i<snap.BarCount(slot);i++)
+         if((long)snap.BarTime(slot,i-1)-(long)snap.BarTime(slot,i)>(long)seconds)gaps++;
+      return gaps;
+   }
 
 public:
    CQSMCDataReadiness()
@@ -40,6 +52,7 @@ public:
       m_execBarsBehind = 0;
       m_htfBarsBehind  = 0;
       m_ltfBarsBehind  = 0;
+      for(int i=0;i<QSMC_SNAP_SLOTS;i++)m_gapCounts[i]=0;
    }
 
    bool Init(const int minBars)
@@ -53,10 +66,13 @@ public:
       m_execBarsBehind = 0;
       m_htfBarsBehind  = 0;
       m_ltfBarsBehind  = 0;
+      for(int i=0;i<QSMC_SNAP_SLOTS;i++)m_gapCounts[i]=0;
       return true;
    }
 
    int  MinBars() const { return m_minBars; }
+   int GapCount(const int slot) const
+   {return (slot>=0 && slot<QSMC_SNAP_SLOTS?m_gapCounts[slot]:0); }
    ENUM_QSMC_READY State() const { return m_state; }
    bool IsReady() const { return (m_state == QSMC_READY_READY); }
    string Reason() const { return m_reason; }
@@ -69,6 +85,7 @@ public:
    bool Evaluate(const CQSMCMarketSnapshot &snap, string &why)
    {
       why       = "";
+      for(int i=0;i<QSMC_SNAP_SLOTS;i++)m_gapCounts[i]=0;
       m_checked = TimeCurrent();
 
       if(!m_initialised)
@@ -108,6 +125,9 @@ public:
          why      = m_reason;
          return false;
       }
+
+      // Report gaps without guessing whether a broker session was closed.
+      for(int i=0;i<QSMC_SNAP_SLOTS;i++)m_gapCounts[i]=CountTimeGaps(snap,i);
 
       //--- staleness: exec may be 3 bars behind at most -----------------
       datetime now = TimeCurrent();
@@ -152,15 +172,19 @@ public:
 
       m_state  = QSMC_READY_READY;
       m_reason = "ready";
+      if(m_gapCounts[0]>0 || m_gapCounts[1]>0 || m_gapCounts[2]>0)
+         m_reason=StringFormat("ready; history time gaps %d/%d/%d (closure status unverified)",
+                               m_gapCounts[0],m_gapCounts[1],m_gapCounts[2]);
       why      = m_reason;
       return true;
    }
 
    string Describe() const
    {
-      return StringFormat("readiness=%s reason=%s behind=%d/%d/%d",
+      return StringFormat("readiness=%s reason=%s behind=%d/%d/%d gaps=%d/%d/%d",
                           EnumToString(m_state), m_reason,
-                          m_execBarsBehind, m_htfBarsBehind, m_ltfBarsBehind);
+                          m_execBarsBehind, m_htfBarsBehind, m_ltfBarsBehind,
+                          m_gapCounts[0],m_gapCounts[1],m_gapCounts[2]);
    }
 };
 

@@ -126,7 +126,10 @@ private:
          m_diagnostics.Warn("DATA_READINESS",why);
          return false;
       }
-      m_haveSnapshot=true;m_dataText="ready";
+      m_haveSnapshot=true;
+      int gapCount=m_readiness.GapCount(QSMC_SNAP_EXEC)+m_readiness.GapCount(QSMC_SNAP_HTF)+
+                   m_readiness.GapCount(QSMC_SNAP_LTF);
+      m_dataText=(gapCount>0?"ready; history gaps detected (closure status unverified)":"ready");
 
       if(allowStart && m_root.State()==QSMC_STATE_READY)
       {

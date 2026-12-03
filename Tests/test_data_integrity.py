@@ -83,7 +83,17 @@ void TestValidationAndReadiness()
    assert(readiness.Checked()==g_qsmc_host_now);
    AttachFlat(shortHtf,QSMC_SNAP_HTF,51);
    assert(readiness.Evaluate(shortHtf,why));
+   assert(readiness.GapCount(QSMC_SNAP_EXEC)==0);
+   // Shift the older tail by one period: monotonic data can still have a gap.
+   std::vector<MqlRates> gapped(100);
+   for(int i=0;i<100;i++)
+   {assert(shortHtf.Bar(QSMC_SNAP_EXEC,i,gapped[(size_t)i]));
+    if(i>=2)gapped[(size_t)i].time-=900;}
+   assert(shortHtf.AttachBars(QSMC_SNAP_EXEC,gapped,100));
+   assert(readiness.Evaluate(shortHtf,why));
+   assert(readiness.GapCount(QSMC_SNAP_EXEC)==1);
    assert(readiness.Init(20));
+   assert(readiness.GapCount(QSMC_SNAP_EXEC)==0);
    assert(readiness.State()==QSMC_READY_UNKNOWN && readiness.Checked()==0);
    assert(readiness.Reason()=="not evaluated");
 }
