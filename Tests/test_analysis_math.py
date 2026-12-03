@@ -11,6 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(shutil.which('g++'), 'host C++ compiler unavailable')
 class AnalysisMathTests(unittest.TestCase):
+    def test_terminal_selftest_scanner_signature(self):
+        # The terminal fixture must supply both structure and zone lookbacks.
+        text = (ROOT/'Include/QSMC/Tests/QSMC_Selftest.mqh').read_text()
+        self.assertIn('scanners.Scan(fixture,150,150,2,2,', text)
+
     def test_atr_ema_fvg_and_value_area_regressions(self):
         source = r'''
 #include "Tests/Harness/host_analysis_shims.hpp"

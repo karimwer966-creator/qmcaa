@@ -233,7 +233,7 @@ public:
       report.Check(readiness.Evaluate(fixture,why),"synthetic three-timeframe snapshot reaches ready state");
       CQSMCScanners scanners;
       string scanWhy;
-      bool scanned=scanners.Scan(fixture,150,2,2,20.0*SymbolInfoDouble(_Symbol,SYMBOL_POINT),scanWhy);
+      bool scanned=scanners.Scan(fixture,150,150,2,2,20.0*SymbolInfoDouble(_Symbol,SYMBOL_POINT),scanWhy);
       report.Check(scanned,"analysis scanner accepts deterministic oscillating fixture");
       SQSMCScanContext analysis;scanners.ContextCopy(analysis);
       report.Check(analysis.valid && analysis.atr>0.0 && analysis.swingCount>0,
