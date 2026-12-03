@@ -219,8 +219,8 @@ void TestZoneMerge()
    {Bar(r[(size_t)i],g_qsmc_host_now-i*900,o,h,l,c,100);};
    // Newer supply at shift 6 is unmitigated; the older overlapping supply
    // at shift 12 is mitigated by the newer pivot's close above its top.
-   set(6,105.5,106.0,105.0,106.0);set(5,105.8,105.9,104.7,104.8);
-   set(12,105.5,105.95,105.0,105.5);set(11,105.8,105.9,104.7,104.8);
+   set(6,105.5,106.0,105.0,106.0);set(5,105.8,105.9,103.7,103.8);
+   set(12,105.5,105.95,105.0,105.5);set(11,105.8,105.9,103.7,103.8);
    Attach(snap,r);
    CQSMCStructure structure;assert(structure.Detect(snap,QSMC_SNAP_EXEC,30,2,2));
    CQSMCZones zones;assert(zones.Build(snap,structure,QSMC_SNAP_EXEC,30,0.10,0.5));
@@ -233,6 +233,31 @@ void TestZoneMerge()
       assert(!(zone.type==QSMC_ZONE_SUPPLY && std::abs(zone.top-105.95)<1e-9));
    }
    assert(foundNewer);
+}
+void TestZoneCausality()
+{
+   CQSMCMarketSnapshot snap=Blank(60);std::vector<MqlRates> bars(60);
+   for(int i=0;i<60;i++)Bar(bars[(size_t)i],g_qsmc_host_now-i*900,100.0,100.8,99.2,100.0);
+   Bar(bars[6],g_qsmc_host_now-6*900,105.5,106.0,105.0,105.7);
+   Bar(bars[5],g_qsmc_host_now-5*900,105.8,105.9,103.7,103.8);
+   Attach(snap,bars);
+   CQSMCStructure st;assert(st.Detect(snap,QSMC_SNAP_EXEC,30,2,2));
+   CQSMCZones zones;assert(zones.Build(snap,st,QSMC_SNAP_EXEC,30,0.10,snap.Atr(QSMC_SNAP_EXEC,14,1)));
+   SQSMCZone before;bool found=false;
+   for(int i=0;i<zones.Count();i++)
+   {SQSMCZone z;assert(zones.Get(i,z));if(z.type==QSMC_ZONE_SUPPLY && z.createdShift==6){before=z;found=true;break;}}
+   assert(found && before.availableShift==4 && before.available==bars[4].time);
+   assert(before.touches==0); // bars 5 and 4 cannot be post-availability touches
+   // Later volatility cannot change already formed zone geometry.
+   Bar(bars[1],g_qsmc_host_now-900,100.0,130.0,80.0,100.0);
+   Attach(snap,bars);
+   assert(st.Detect(snap,QSMC_SNAP_EXEC,30,2,2));
+   assert(zones.Build(snap,st,QSMC_SNAP_EXEC,30,0.10,snap.Atr(QSMC_SNAP_EXEC,14,1)));
+   found=false;
+   for(int i=0;i<zones.Count();i++)
+   {SQSMCZone z;assert(zones.Get(i,z));if(z.type==QSMC_ZONE_SUPPLY && z.createdShift==6)
+      {assert(std::abs(z.bottom-before.bottom)<1e-9 && z.top==before.top);found=true;break;}}
+   assert(found);
 }
 void TestZoneConfirmation()
 {
@@ -300,6 +325,7 @@ int main(int argc,char **argv)
    else if(test=="zone_lookback")TestZoneLookback();
    else if(test=="closed_htf_bias")TestClosedHtfBias();
    else if(test=="zone_confirmation")TestZoneConfirmation();
+   else if(test=="zone_causality")TestZoneCausality();
    else if(test=="ict_chronology")TestIctChronology();
    else if(test=="zone_merge")TestZoneMerge();
    else return 2;
@@ -320,7 +346,7 @@ int main(int argc,char **argv)
             cpp.write_text(source)
             subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror',
                             '-Wno-unused-parameter','-I',tmp,'-I',str(ROOT),str(cpp),'-o',str(binary)],check=True)
-            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation'):
+            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality'):
                 with self.subTest(case=case):
                     subprocess.run([str(binary),case],check=True)
 

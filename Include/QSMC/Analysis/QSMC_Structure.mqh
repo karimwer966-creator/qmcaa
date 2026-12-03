@@ -40,6 +40,7 @@ private:
    datetime m_lastHighTime;
    datetime m_lastLowTime;
    int      m_window;
+   int      m_right;
 
 public:
    CQSMCStructure()
@@ -57,6 +58,7 @@ public:
       m_lastHighTime = 0;
       m_lastLowTime  = 0;
       m_window       = 0;
+      m_right        = 0;
       for(int i = 0; i < QSMC_MAX_STRUCT_POINTS; i++)
       {
          m_points[i].time     = 0;
@@ -85,6 +87,7 @@ public:
       int firstCandidate = newest + right;
       if(limit <= firstCandidate + left) return false;
 
+      m_right   = right;
       m_slot    = slot;
       m_window  = limit;
       m_scanned = MathMax(0,limit-firstCandidate+1);
@@ -164,6 +167,7 @@ public:
    }
 
    int    Count()        const { return m_count; }
+   int    Right()        const { return m_right; }
    int    Slot()         const { return m_slot; }
    int    ScannedBars()  const { return m_scanned; }
    int    Window()       const { return m_window; }

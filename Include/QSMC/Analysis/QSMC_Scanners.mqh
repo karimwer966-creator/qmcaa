@@ -396,7 +396,7 @@ public:
          string confirmation;
          if(!CQSMCReaction::ConfirmCurrent(snap,slot,m_alternate.orderBlock.bottom,
                                            m_alternate.orderBlock.top,m_alternate.direction,
-                                           m_alternate.orderBlock.created,confirmation))
+                                           m_alternate.orderBlock.available,confirmation))
          {
             m_context.alternateCandidate=false;
             m_context.alternateStage="WAIT_ZONE_CONFIRMATION";

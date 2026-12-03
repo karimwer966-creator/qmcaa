@@ -65,7 +65,8 @@ public:
          double lo = snap.Low(slot, i);
          double hi = snap.High(slot, i);
          bool touched = (lo <= zone.top + QSMC_EPSILON && hi >= zone.bottom - QSMC_EPSILON);
-         if(!touched || (zone.created > 0 && snap.BarTime(slot,i) <= zone.created)) continue;
+         datetime available=(zone.available>0?zone.available:zone.created);
+         if(!touched || (available > 0 && snap.BarTime(slot,i) <= available)) continue;
 
          out.touched = true;
          double score = 0.0;
