@@ -103,11 +103,13 @@ public:
       if(tick.time_msc>0)captured=(datetime)(tick.time_msc/1000);
       datetime serverNow=TimeCurrent();
       double point=m_provider.Point();
-      if(captured<=0 || (serverNow>0 && captured>serverNow) ||
+      // TimeCurrent is the last known server quote clock. It can freeze on
+      // disconnect, so this check is necessary but not a wall-clock proof.
+      if(captured<=0 || serverNow<=0 || captured>serverNow || serverNow-captured>30 ||
          !MathIsValidNumber(point) || point<=0.0)
       {
          m_snapshot.Reset();
-         res.Set(QSMC_ERR_DATA_INVALID,"tick timestamp/point is invalid");
+         res.Set(QSMC_ERR_DATA_INVALID,"tick timestamp/point is invalid or quote older than 30 seconds");
          return false;
       }
 
@@ -120,6 +122,7 @@ public:
          m_snapshot.Reset();
          res.Set(QSMC_ERR_DATA_NOT_READY,
                  "exec bars unavailable (" + QSMC_TfToString(m_execTf) +
+                 ", copied " + IntegerToString(m_provider.LastCopied()) + "/" + IntegerToString(m_bars) +
                  ", err " + IntegerToString(m_provider.LastError()) + ")");
          return false;
       }
@@ -127,14 +130,16 @@ public:
       {
          m_snapshot.Reset();
          res.Set(QSMC_ERR_DATA_NOT_READY,
-                 "htf bars unavailable (" + QSMC_TfToString(m_htf) + ")");
+                 "htf bars unavailable (" + QSMC_TfToString(m_htf) + ", copied " +
+                 IntegerToString(m_provider.LastCopied()) + "/" + IntegerToString(m_bars) + ")");
          return false;
       }
       if(!m_provider.GetRates(m_ltf, m_bars, ltfRates))
       {
          m_snapshot.Reset();
          res.Set(QSMC_ERR_DATA_NOT_READY,
-                 "ltf bars unavailable (" + QSMC_TfToString(m_ltf) + ")");
+                 "ltf bars unavailable (" + QSMC_TfToString(m_ltf) + ", copied " +
+                 IntegerToString(m_provider.LastCopied()) + "/" + IntegerToString(m_bars) + ")");
          return false;
       }
 

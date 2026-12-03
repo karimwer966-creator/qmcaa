@@ -28,11 +28,16 @@ public:
       {m_ready=false;m_error="audit file open failed: "+IntegerToString(GetLastError());return false;}
       if(FileSize(h)==0)
       {
-         FileWrite(h,"time","symbol","timeframe","model","status","stage","direction",
+         ResetLastError();
+         uint written=FileWrite(h,"time","symbol","timeframe","model","status","stage","direction",
                    "score_points","close","atr","htf_bias","session","swept_high","swept_low",
                    "tick_volume_rvol","tick_volume_pressure","profile_poc","profile_vah","profile_val",
                    "elliott_hint","reason");
-         FileFlush(h);
+         if(written==0)
+         {m_error="audit header write failed: "+IntegerToString(GetLastError());FileClose(h);m_ready=false;return false;}
+         ResetLastError();FileFlush(h);
+         if(GetLastError()!=0)
+         {m_error="audit header flush failed: "+IntegerToString(GetLastError());FileClose(h);m_ready=false;return false;}
       }
       FileClose(h);m_ready=true;return true;
    }
@@ -50,15 +55,23 @@ public:
       int h=FileOpen(m_file,FILE_READ|FILE_WRITE|FILE_CSV|FILE_ANSI|FILE_SHARE_READ|FILE_SHARE_WRITE,';');
       if(h==INVALID_HANDLE)
       {m_error="audit append open failed: "+IntegerToString(GetLastError());return false;}
-      FileSeek(h,0,SEEK_END);
-      FileWrite(h,TimeToString(barTime,TIME_DATE|TIME_MINUTES),symbol,(int)timeframe,
+      ResetLastError();
+      if(!FileSeek(h,0,SEEK_END))
+      {m_error="audit seek failed: "+IntegerToString(GetLastError());FileClose(h);return false;}
+      ResetLastError();
+      uint written=FileWrite(h,TimeToString(barTime,TIME_DATE|TIME_MINUTES),symbol,(int)timeframe,
                 model,status,stage,QSMC_DirectionToString(direction),
                 DoubleToString(scorePoints,2),DoubleToString(close,8),DoubleToString(atr,8),
                 QSMC_BiasToString(htfBias),session,(sweptHigh?1:0),(sweptLow?1:0),
                 DoubleToString(relativeVolume,4),DoubleToString(flowPressure,4),
                 DoubleToString(poc,8),DoubleToString(vah,8),DoubleToString(val,8),
                 elliottHint,reason);
-      FileFlush(h);FileClose(h);return true;
+      if(written==0)
+      {m_error="audit write failed: "+IntegerToString(GetLastError());FileClose(h);return false;}
+      ResetLastError();FileFlush(h);
+      if(GetLastError()!=0)
+      {m_error="audit flush failed: "+IntegerToString(GetLastError());FileClose(h);return false;}
+      FileClose(h);m_error="";return true;
    }
 
    bool Ready() const{return m_ready;}

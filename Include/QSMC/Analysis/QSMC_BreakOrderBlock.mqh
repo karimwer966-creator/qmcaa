@@ -123,7 +123,7 @@ public:
             bool correctSide=(bullish?zone.IsDemandLike():zone.IsSupplyLike());
             if(!correctSide || zone.mitigated)continue;
             // The origin pivot predates the break and was already confirmed.
-            if(zone.createdShift<=k || zone.createdShift-right<k ||
+            if(zone.createdShift<=k || zone.availableShift<k ||
                zone.createdShift>k+right+8)continue;
             bool overlap=(currentLow<=zone.top+QSMC_EPSILON &&
                           currentHigh>=zone.bottom-QSMC_EPSILON);

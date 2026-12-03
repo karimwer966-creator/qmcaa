@@ -12,19 +12,23 @@ struct SQSMCOrderFlowProxyResult
 {
    bool ready;
    int barsUsed;
+   int barsWithVolume;
+   double volumeCoverage; // positive-volume bars / requested window
    double averageTickVolume;
    double currentTickVolume;
    double relativeVolume;
    double estimatedBuyShare;
    double estimatedSellShare;
    double pressure; // -1..+1, candle-location-weighted tick volume
+   string quality;  // source/quality descriptor, not statistical confidence
    string label;
    string diagnostic;
    void Reset()
    {
-      ready=false;barsUsed=0;averageTickVolume=0.0;currentTickVolume=0.0;
+      ready=false;barsUsed=0;barsWithVolume=0;volumeCoverage=0.0;
+      averageTickVolume=0.0;currentTickVolume=0.0;
       relativeVolume=0.0;estimatedBuyShare=0.5;estimatedSellShare=0.5;
-      pressure=0.0;label="unavailable";diagnostic="";
+      pressure=0.0;quality="unavailable";label="unavailable";diagnostic="";
    }
 };
 
@@ -41,11 +45,13 @@ public:
       if(window<5){out.diagnostic="insufficient bars for tick-volume proxy";return false;}
 
       double volSum=0.0,buySum=0.0,sellSum=0.0;
+      int positiveBars=0;
       for(int i=newest;i<newest+window;i++)
       {
          double volume=(double)snap.Volume(slot,i);
          double range=snap.High(slot,i)-snap.Low(slot,i);
          if(volume<0.0)continue;
+         if(volume>0.0)positiveBars++;
          if(range<=QSMC_EPSILON){buySum+=volume*0.5;sellSum+=volume*0.5;volSum+=volume;continue;}
          // Close-location split is a candle statistic, not aggressor flow.
          double buyFraction=(snap.Close(slot,i)-snap.Low(slot,i))/range;
@@ -55,10 +61,14 @@ public:
          sellSum+=volume*(1.0-buyFraction);
          volSum+=volume;
       }
+      out.barsUsed=window;out.barsWithVolume=positiveBars;
+      out.volumeCoverage=(double)positiveBars/(double)window;
       if(volSum<=0.0){out.diagnostic="tick volume missing/zero";return false;}
+      if(positiveBars<5 || out.volumeCoverage<0.80)
+      {out.quality="insufficient tick-volume coverage";out.diagnostic=out.quality;return false;}
 
       out.ready=true;
-      out.barsUsed=window;
+      out.quality="bar close-location tick-volume proxy; no aggressor data";
       out.averageTickVolume=volSum/(double)window;
       out.currentTickVolume=(double)snap.Volume(slot,newest);
       out.relativeVolume=(out.averageTickVolume>0.0?out.currentTickVolume/out.averageTickVolume:0.0);

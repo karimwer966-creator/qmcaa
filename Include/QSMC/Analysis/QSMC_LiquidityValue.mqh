@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                          QSMC_LiquidityValue.mqh |
-//|  Liquidity map: equal highs/lows (resting liquidity), swing          |
+//|  Liquidity map: inferred equal highs/lows, swing          |
 //|  extremes and the range high/low.  Sweep detection is explicit:      |
 //|  a wick beyond the level that closes back inside.                    |
 //+------------------------------------------------------------------+
@@ -32,8 +32,11 @@ struct SQSMCLevel
    double              price;
    ENUM_QSMC_LEVEL_TYPE type;
    int                 touches;
+   bool                interactionKnown;
    bool                swept;
    datetime            lastTouch;
+   datetime            available;  // earliest completed bar where level is known
+   datetime            sweepTime;
    double              strength;
 
    void Reset()
@@ -41,8 +44,11 @@ struct SQSMCLevel
       price     = 0.0;
       type      = QSMC_LEVEL_SWING_HIGH;
       touches   = 0;
+      interactionKnown = false;
       swept     = false;
       lastTouch = 0;
+      available = 0;
+      sweepTime = 0;
       strength  = 0.0;
    }
 
@@ -86,22 +92,34 @@ private:
    int        m_count;
    int        m_lookback;
 
-   int FindNear(const double price, const double tolerance) const
+   int FindNear(const SQSMCLevel &level,const double tolerance) const
    {
       for(int i = 0; i < m_count; i++)
-         if(MathAbs(m_levels[i].price - price) <= tolerance) return i;
+      {
+         // Never collapse an upper reference into a lower one. Keep range
+         // extremes separate: they become available at a different time.
+         if(m_levels[i].IsUpper()!=level.IsUpper() ||
+            m_levels[i].IsLower()!=level.IsLower())continue;
+         bool rangeA=(m_levels[i].type==QSMC_LEVEL_RANGE_HIGH || m_levels[i].type==QSMC_LEVEL_RANGE_LOW);
+         bool rangeB=(level.type==QSMC_LEVEL_RANGE_HIGH || level.type==QSMC_LEVEL_RANGE_LOW);
+         if(rangeA!=rangeB)continue;
+         if(MathAbs(m_levels[i].price-level.price)<=tolerance)return i;
+      }
       return QSMC_INVALID_INDEX;
    }
 
-   void Add(const SQSMCLevel &level)
+   void Add(const SQSMCLevel &level,const double tolerance)
    {
-      int existing = FindNear(level.price, level.price * 0.00005);
+      int existing = FindNear(level,tolerance);
       if(existing != QSMC_INVALID_INDEX)
       {
          m_levels[existing].touches++;
          if(m_levels[existing].type != level.type &&
             (level.type == QSMC_LEVEL_EQUAL_HIGH || level.type == QSMC_LEVEL_EQUAL_LOW))
             m_levels[existing].type = level.type;
+         // Any merged metadata is only known after all contributing levels.
+         if(level.available>m_levels[existing].available)
+            m_levels[existing].available=level.available;
          m_levels[existing].strength = MathMin(1.0, m_levels[existing].strength + 0.2);
          return;
       }
@@ -155,7 +173,7 @@ public:
          bool paired = false;
          for(int j = i + 1; j < structure.Count(); j++)
          {
-            if(!structure.Get(j, b)) continue;
+            if(!structure.Get(j, b) || b.shift > lookback) continue;
             if(b.type != a.type) continue;
             if(MathAbs(a.price - b.price) > tolerancePrice) continue;
 
@@ -165,9 +183,14 @@ public:
             level.type    = (a.type == QSMC_SWING_HIGH ? QSMC_LEVEL_EQUAL_HIGH
                                                        : QSMC_LEVEL_EQUAL_LOW);
             level.touches = 2;
-            level.lastTouch = MathMax(a.time, b.time);
+            level.interactionKnown = true;
+            level.lastTouch = (a.time>b.time?a.time:b.time);
+            int newerShift=(a.shift<b.shift?a.shift:b.shift);
+            int confirmedShift=newerShift-structure.Right();
+            if(confirmedShift<newest)continue;
+            level.available=snap.BarTime(slot,confirmedShift);
             level.strength  = 0.6;
-            Add(level);
+            Add(level,tolerancePrice);
             paired = true;
             break;
          }
@@ -179,9 +202,13 @@ public:
          swing.type      = (a.type == QSMC_SWING_HIGH ? QSMC_LEVEL_SWING_HIGH
                                                       : QSMC_LEVEL_SWING_LOW);
          swing.touches   = 1;
+         swing.interactionKnown = true;
          swing.lastTouch = a.time;
+         int confirmedShift=a.shift-structure.Right();
+         if(confirmedShift<newest)continue;
+         swing.available=snap.BarTime(slot,confirmedShift);
          swing.strength  = paired ? 0.3 : 0.25;
-         Add(swing);
+         Add(swing,tolerancePrice);
       }
 
       //--- range extremes over the lookback ---------------------------
@@ -193,18 +220,22 @@ public:
          hi.price     = snap.HighestHigh(slot, newest, window);
          hi.type      = QSMC_LEVEL_RANGE_HIGH;
          hi.touches   = 1;
+         hi.interactionKnown = true;
          hi.strength  = 0.5;
          hi.lastTouch = snap.BarTime(slot, newest);
-         Add(hi);
+         hi.available = snap.BarTime(slot,newest);
+         Add(hi,tolerancePrice);
 
          SQSMCLevel lo;
          lo.Reset();
          lo.price     = snap.LowestLow(slot, newest, window);
          lo.type      = QSMC_LEVEL_RANGE_LOW;
          lo.touches   = 1;
+         lo.interactionKnown = true;
          lo.strength  = 0.5;
          lo.lastTouch = snap.BarTime(slot, newest);
-         Add(lo);
+         lo.available = snap.BarTime(slot,newest);
+         Add(lo,tolerancePrice);
       }
 
       //--- sweep marking ----------------------------------------------
@@ -218,16 +249,20 @@ public:
       for(int i = 0; i < m_count; i++)
       {
          m_levels[i].swept = false;
+         m_levels[i].sweepTime = 0;
          if(!m_levels[i].IsUpper() && !m_levels[i].IsLower()) continue;
          for(int k = newest; k < newest + bars; k++)
          {
             if(k >= snap.BarCount(slot)) break;
+            datetime sweepTime=snap.BarTime(slot,k);
+            if(m_levels[i].available<=0 || sweepTime<=m_levels[i].available)continue;
             if(m_levels[i].IsUpper())
             {
                if(snap.High(slot, k) > m_levels[i].price + QSMC_EPSILON &&
                   snap.Close(slot, k) < m_levels[i].price)
                {
                   m_levels[i].swept = true;
+                  m_levels[i].sweepTime = sweepTime;
                   break;
                }
             }
@@ -237,6 +272,7 @@ public:
                   snap.Close(slot, k) > m_levels[i].price)
                {
                   m_levels[i].swept = true;
+                  m_levels[i].sweepTime = sweepTime;
                   break;
                }
             }
@@ -276,15 +312,15 @@ public:
    // Most recent sweep in the last `bars` bars, if any.
    bool RecentSweep(const bool upper, SQSMCLevel &out) const
    {
+      int best=-1;
       for(int i = 0; i < m_count; i++)
       {
-         if(m_levels[i].swept && m_levels[i].IsUpper() == upper)
-         {
-            out = m_levels[i];
-            return true;
-         }
+         if(!m_levels[i].swept || (upper?!m_levels[i].IsUpper():!m_levels[i].IsLower()))continue;
+         if(best<0 || m_levels[i].sweepTime>m_levels[best].sweepTime)best=i;
       }
-      return false;
+      if(best<0)return false;
+      out=m_levels[best];
+      return true;
    }
 
    int SweptCount() const

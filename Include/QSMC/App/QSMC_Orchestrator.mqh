@@ -97,7 +97,8 @@ private:
                             context.sweptSessionLow,context.relativeTickVolume,
                             context.flowPressure,(context.svpReady?context.poc:0.0),
                             (context.svpReady?context.vah:0.0),
-                            (context.svpReady?context.val:0.0),elliottHint,record.reason))
+                            (context.svpReady?context.val:0.0),elliottHint,
+                            record.reason+"; "+context.zoneEdge+"; "+context.zoneScoreBreakdown))
       {
          m_diagnostics.Warn("OPPORTUNITY_AUDIT",m_auditLog.LastError());
       }
@@ -125,7 +126,10 @@ private:
          m_diagnostics.Warn("DATA_READINESS",why);
          return false;
       }
-      m_haveSnapshot=true;m_dataText="ready";
+      m_haveSnapshot=true;
+      int gapCount=m_readiness.GapCount(QSMC_SNAP_EXEC)+m_readiness.GapCount(QSMC_SNAP_HTF)+
+                   m_readiness.GapCount(QSMC_SNAP_LTF);
+      m_dataText=(gapCount>0?"ready; history gaps detected (closure status unverified)":"ready");
 
       if(allowStart && m_root.State()==QSMC_STATE_READY)
       {
@@ -163,7 +167,7 @@ private:
       // Build volume profile before the scanner so it can contribute as an
       // optional, explicitly auditable confluence factor on this same bar.
       m_svp.Build(snap,QSMC_SNAP_EXEC,m_cfg.svp_lookback,m_cfg.svp_bins,m_cfg.svp_value_area_pct);
-      m_scanners.SetValueContext(m_svp.IsReady(),m_svp.Poc(),m_svp.Vah(),m_svp.Val());
+      m_scanners.SetValueContext(m_svp.TickVolumeBased(),m_svp.Poc(),m_svp.Vah(),m_svp.Val());
       string scanWhy;
       double tolerance=(double)m_cfg.zone_tolerance_points*snap.Point();
       if(!m_scanners.Scan(snap,m_cfg.structure_lookback,m_cfg.zone_lookback,m_cfg.swing_left,
@@ -275,6 +279,7 @@ private:
                       " confluence-score="+DoubleToString(m_decision.confidence,2)+
                       " (not probability) | "+m_decision.explanation
                       : "NO TRADE | "+m_decision.explanation);
+      m_decisionText+=" | "+context.zoneEdge;
       WriteAuditRecord(context,bar,opportunityAudit.primary);
       WriteAuditRecord(context,bar,opportunityAudit.alternate);
       SQSMCOpportunityRecord arbiterAudit;arbiterAudit.Reset();

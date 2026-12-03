@@ -40,6 +40,8 @@ struct SQSMCScanContext
    SQSMCZone           zone;           // candidate zone in bias direction
    double              zoneScore;
    double              zoneDistance;
+   string              zoneEdge; // assessment, independent of watch signals
+   string              zoneScoreBreakdown;
 
    bool                reactionOk;
    ENUM_QSMC_DIRECTION reactionDir;
@@ -69,6 +71,8 @@ struct SQSMCScanContext
    bool                sweptSessionLow;
    bool                flowReady;
    double              flowPressure;
+   string              flowQuality;
+   double              flowCoverage;
    double              relativeTickVolume;
    bool                elliottReady;
    int                 elliottLastType;
@@ -106,6 +110,8 @@ struct SQSMCScanContext
       zone.Reset();
       zoneScore          = 0.0;
       zoneDistance       = 0.0;
+      zoneEdge           = "NO_EDGE: no calibrated zone defend/break model";
+      zoneScoreBreakdown = "zone rank unavailable";
 
       reactionOk         = false;
       reactionDir        = QSMC_DIR_NONE;
@@ -135,6 +141,8 @@ struct SQSMCScanContext
       sweptSessionLow    = false;
       flowReady          = false;
       flowPressure       = 0.0;
+      flowQuality        = "unavailable";
+      flowCoverage       = 0.0;
       relativeTickVolume = 0.0;
       elliottReady       = false;
       elliottLastType    = QSMC_SWING_NONE;
@@ -353,6 +361,8 @@ public:
       m_context.sweptSessionLow=m_sessionContext.sweptLow;
       m_context.flowReady=m_orderFlow.ready;
       m_context.flowPressure=m_orderFlow.pressure;
+      m_context.flowQuality=m_orderFlow.quality;
+      m_context.flowCoverage=m_orderFlow.volumeCoverage;
       m_context.relativeTickVolume=m_orderFlow.relativeVolume;
       m_context.elliottReady=m_elliott.ready;
       if(m_elliott.ready && m_elliott.count>0)
@@ -362,6 +372,18 @@ public:
       m_context.ictCandidate=m_ict.candidate;
       m_context.ictDirection=m_ict.direction;
       m_context.ictConfluence=m_ict.confluenceScore;
+      if(m_context.ictCandidate)
+      {
+         string confirmation;
+         if(!CQSMCReaction::ConfirmCurrent(snap,slot,m_ict.fvgBottom,m_ict.fvgTop,
+                                           m_ict.direction,m_ict.fvgTime,confirmation))
+         {
+            m_context.ictCandidate=false;
+            m_context.ictStage="WAIT_ZONE_CONFIRMATION";
+            m_context.ictSummary=confirmation;
+         }
+         else m_context.ictSummary+="; "+confirmation;
+      }
       m_context.orderFlowSummary=(m_orderFlow.ready?
                                  StringFormat("%s RVOL %.2f pressure %.2f (proxy)",
                                               m_orderFlow.label,m_orderFlow.relativeVolume,
@@ -379,7 +401,20 @@ public:
       m_context.alternateBreakLevel=m_alternate.breakLevel;
       m_context.alternateObTop=m_alternate.orderBlock.top;
       m_context.alternateObBottom=m_alternate.orderBlock.bottom;
-      m_context.alternateConfluence=(m_alternate.candidate?
+      if(m_context.alternateCandidate)
+      {
+         string confirmation;
+         if(!CQSMCReaction::ConfirmCurrent(snap,slot,m_alternate.orderBlock.bottom,
+                                           m_alternate.orderBlock.top,m_alternate.direction,
+                                           m_alternate.orderBlock.available,confirmation))
+         {
+            m_context.alternateCandidate=false;
+            m_context.alternateStage="WAIT_ZONE_CONFIRMATION";
+            m_context.alternateSummary=confirmation;
+         }
+         else m_context.alternateSummary+="; "+confirmation;
+      }
+      m_context.alternateConfluence=(m_context.alternateCandidate?
                                      MathMin(80.0,55.0+10.0*m_alternate.displacementAtr):0.0);
       m_context.zoneCount = m_zones.Count();
 
@@ -425,6 +460,15 @@ public:
          }
       }
 
+      if(haveZone)
+      {
+         SQSMCZoneScoreBreakdown parts;
+         if(CQSMCZoneScorer::Breakdown(candidate,m_context.bias,price,atr,parts))
+            m_context.zoneScoreBreakdown=StringFormat("zone rank (not probability): base=%.2f bias=%.2f displacement=%.2f age=%.2f proximity=%.2f touches=%.2f mitigation=%.2f total=%.2f",
+                  parts.base,parts.bias,parts.displacement,parts.freshness,parts.proximity,
+                  parts.touches,parts.mitigation,parts.total);
+      }
+
       //--- break of structure -----------------------------------------
       SQSMCBreakResult brk;
       if(CQSMCBreakDetector::Detect(snap, m_structure, slot, atr, 1.0, brk))
@@ -456,7 +500,7 @@ public:
       m_context.belowValue = (m_svpReady && m_poc > 0.0 && price < m_val);
 
       m_context.valid = true;
-      m_context.summary = StringFormat("bias=%s htf=%s score=%.2f swings=%d zones=%d atr=%.5f ict=%s alt=%s%s",
+      m_context.summary = m_context.zoneEdge+" | "+StringFormat("bias=%s htf=%s score=%.2f swings=%d zones=%d atr=%.5f ict=%s alt=%s%s",
                                        QSMC_BiasToString(m_context.bias),
                                        QSMC_BiasToString(m_context.htfBias),
                                        m_context.biasScore,

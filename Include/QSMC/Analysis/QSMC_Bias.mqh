@@ -56,8 +56,11 @@ public:
       int idx = snap.NewestIndex();
       double emaFast = snap.Ema(QSMC_SNAP_EXEC, 20, idx);
       double emaSlow = snap.Ema(QSMC_SNAP_EXEC, 50, idx);
-      double htfEma  = snap.Ema(QSMC_SNAP_HTF, 50, snap.NewestIndex());
-      double htfClose= snap.Close(QSMC_SNAP_HTF, snap.NewestIndex());
+      // HTF context must never depend on the still-forming HTF bar, even
+      // when execution-timeframe forming-bar analysis is explicitly enabled.
+      int htfIndex = (snap.NewestIndex() > 1 ? snap.NewestIndex() : 1);
+      double htfEma  = snap.Ema(QSMC_SNAP_HTF, 50, htfIndex);
+      double htfClose= snap.Close(QSMC_SNAP_HTF, htfIndex);
 
       if(emaFast <= 0.0 || emaSlow <= 0.0 || htfEma <= 0.0 || htfClose <= 0.0)
       {

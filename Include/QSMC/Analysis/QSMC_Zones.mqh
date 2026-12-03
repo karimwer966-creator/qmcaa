@@ -31,7 +31,10 @@ struct SQSMCZone
    double              bottom;
    datetime            created;
    int                 createdShift;
+   datetime            available;     // first bar where the zone is knowable
+   int                 availableShift;
    int                 touches;
+   bool                interactionKnown; // false means mitigation/touch history unknown
    int                 ageBars;
    bool                mitigated;
    double              displacement;   // ATR multiples of the origin impulse
@@ -47,7 +50,10 @@ struct SQSMCZone
       bottom       = 0.0;
       created      = 0;
       createdShift = 0;
+      available    = 0;
+      availableShift = -1;
       touches      = 0;
+      interactionKnown = false;
       ageBars      = 0;
       mitigated    = false;
       displacement = 0.0;
@@ -129,7 +135,12 @@ private:
    {
       int touches  = 0;
       bool inside  = false;
-      mitigated    = false;
+      // The zone can already be invalid at its confirmation close. The
+      // confirmation bar is not counted as a subsequent touch.
+      double confirmationClose=snap.Close(slot,fromIndex);
+      mitigated = (demandLike ? confirmationClose < bottom - QSMC_EPSILON
+                              : confirmationClose > top + QSMC_EPSILON);
+      if(mitigated)return 0;
 
       for(int i = fromIndex - 1; i >= snap.NewestIndex(); i--)
       {
@@ -212,50 +223,59 @@ public:
 
          bool isHigh = (point.type == QSMC_SWING_HIGH);
 
-         //--- locate a displacement candle within 3 bars after the swing
+         // Select the first qualifying impulse in chronological order. Its
+         // ATR is evaluated at that candle, not at the current observation.
          double bestDisp = 0.0;
-         int    dispIdx  = -1;
+         int dispIdx = -1;
          for(int k = point.shift - 1; k >= MathMax(newest, point.shift - 3); k--)
          {
+            double formationAtr=snap.Atr(slot,14,k);
+            if(formationAtr<=QSMC_EPSILON)continue;
             double body = CQSMCCandlePatterns::Body(snap, slot, k);
-            if(body <= 0.0) continue;
             bool aligned = isHigh ? CQSMCCandlePatterns::IsBearish(snap, slot, k)
                                   : CQSMCCandlePatterns::IsBullish(snap, slot, k);
-            if(!aligned) continue;
-            double ratio = body / atr;
-            if(ratio > bestDisp) { bestDisp = ratio; dispIdx = k; }
+            if(!aligned)continue;
+            double ratio=body/formationAtr;
+            if(ratio>=0.6){bestDisp=ratio;dispIdx=k;break;}
          }
-
-         if(dispIdx < 0 || bestDisp < 0.6) continue;   // no impulse: not a zone
+         if(dispIdx < 0) continue;
+         int swingConfirmedShift=point.shift-structure.Right();
+         int availableShift=(dispIdx<swingConfirmedShift?dispIdx:swingConfirmedShift);
+         if(availableShift<newest)continue;
+         double zoneAtr=snap.Atr(slot,14,availableShift);
+         if(zoneAtr<=QSMC_EPSILON)continue;
 
          SQSMCZone zone;
          zone.Reset();
          zone.created      = point.time;
          zone.createdShift = point.shift;
+         zone.availableShift = availableShift;
+         zone.available = snap.BarTime(slot,availableShift);
          zone.displacement = bestDisp;
 
          if(isHigh)
          {
             zone.type   = QSMC_ZONE_SUPPLY;
             zone.top    = point.price;
-            zone.bottom = point.price - MathMax(atr * 0.5, point.price * 0.0002);
+            zone.bottom = point.price - MathMax(zoneAtr * 0.5, point.price * 0.0002);
             zone.bias   = QSMC_BIAS_BEARISH;
             zone.origin = "swing high + bearish displacement";
          }
          else
          {
             zone.type   = QSMC_ZONE_DEMAND;
-            zone.top    = point.price + MathMax(atr * 0.5, point.price * 0.0002);
+            zone.top    = point.price + MathMax(zoneAtr * 0.5, point.price * 0.0002);
             zone.bottom = point.price;
             zone.bias   = QSMC_BIAS_BULLISH;
             zone.origin = "swing low + bullish displacement";
          }
 
          bool mitigated = false;
-         int touches = CountTouches(snap, slot, point.shift, zone.top, zone.bottom,
+         int touches = CountTouches(snap, slot, zone.availableShift, zone.top, zone.bottom,
                                     zone.IsDemandLike(), mitigated);
          zone.touches   = touches;
-         zone.ageBars   = MathMax(0, point.shift - newest);
+         zone.interactionKnown = true;
+         zone.ageBars   = MathMax(0, zone.availableShift - newest);
          zone.mitigated = mitigated;
 
          AddOrMerge(zone);
@@ -265,10 +285,10 @@ public:
       SQSMCStructurePoint a, b;
       for(int i = 0; i < structure.Count() && m_count < QSMC_MAX_ZONES; i++)
       {
-         if(!structure.Get(i, a)) continue;
+         if(!structure.Get(i, a) || a.shift > lookback) continue;
          for(int j = i + 1; j < structure.Count(); j++)
          {
-            if(!structure.Get(j, b)) continue;
+            if(!structure.Get(j, b) || b.shift > lookback) continue;
             if(a.type != b.type) continue;
             if(MathAbs(a.price - b.price) > tolerancePrice) continue;
 
@@ -285,16 +305,20 @@ public:
             }
             zone.created      = MathMax(a.time, b.time);
             zone.createdShift = MathMin(a.shift, b.shift);
+            zone.availableShift = zone.createdShift - structure.Right();
+            if(zone.availableShift < newest) continue;
+            zone.available = snap.BarTime(slot,zone.availableShift);
             zone.bias         = (a.type == QSMC_SWING_HIGH ? QSMC_BIAS_BEARISH
                                                            : QSMC_BIAS_BULLISH);
             zone.displacement = 0.0;
-            zone.ageBars      = MathMax(0, zone.createdShift - newest);
+            zone.ageBars      = MathMax(0, zone.availableShift - newest);
             zone.origin       = "swing cluster (" + IntegerToString(j - i) + ")";
 
             bool mitigated = false;
-            zone.touches   = CountTouches(snap, slot, zone.createdShift, zone.top,
+            zone.touches   = CountTouches(snap, slot, zone.availableShift, zone.top,
                                           zone.bottom, zone.IsDemandLike(), mitigated) + 1;
             zone.mitigated = mitigated;
+            zone.interactionKnown = true;
 
             AddOrMerge(zone);
             if(m_count >= QSMC_MAX_ZONES) break;

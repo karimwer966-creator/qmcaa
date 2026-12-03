@@ -60,6 +60,12 @@ void TestSnapshotLifecycle()
 }
 void TestValidationAndReadiness()
 {
+   CQSMCMarketSnapshot allocationTest=MakeSnapshot();
+   string allocationError;
+   g_qsmc_fail_array_resize=true;
+   assert(!CQSMCDataValidator::ValidateSnapshot(allocationTest,allocationError));
+   assert(allocationError.find("allocation failed")!=string::npos);
+   g_qsmc_fail_array_resize=false;
    CQSMCMarketSnapshot invalid=MakeSnapshot();
    MqlRates bar;assert(invalid.Bar(QSMC_SNAP_EXEC,2,bar));
    bar.high=std::numeric_limits<double>::quiet_NaN();
@@ -77,7 +83,17 @@ void TestValidationAndReadiness()
    assert(readiness.Checked()==g_qsmc_host_now);
    AttachFlat(shortHtf,QSMC_SNAP_HTF,51);
    assert(readiness.Evaluate(shortHtf,why));
+   assert(readiness.GapCount(QSMC_SNAP_EXEC)==0);
+   // Shift the older tail by one period: monotonic data can still have a gap.
+   std::vector<MqlRates> gapped(100);
+   for(int i=0;i<100;i++)
+   {assert(shortHtf.Bar(QSMC_SNAP_EXEC,i,gapped[(size_t)i]));
+    if(i>=2)gapped[(size_t)i].time-=900;}
+   assert(shortHtf.AttachBars(QSMC_SNAP_EXEC,gapped,100));
+   assert(readiness.Evaluate(shortHtf,why));
+   assert(readiness.GapCount(QSMC_SNAP_EXEC)==1);
    assert(readiness.Init(20));
+   assert(readiness.GapCount(QSMC_SNAP_EXEC)==0);
    assert(readiness.State()==QSMC_READY_UNKNOWN && readiness.Checked()==0);
    assert(readiness.Reason()=="not evaluated");
 }
@@ -97,6 +113,18 @@ void TestProviderAndMarketData()
    // Reinitialization must invalidate the prior usable snapshot.
    assert(data.Init(&provider,"XAUUSD",PERIOD_M15,PERIOD_H4,PERIOD_M5,120,true));
    assert(!data.HasData() && data.Refreshes()==0);
+
+   // A synchronized but partial copy must not reach analysis.
+   g_qsmc_host_copy_limit=110;
+   assert(!data.Refresh(result) && !data.HasData());
+   assert(provider.LastCopied()==110);
+   g_qsmc_host_copy_limit=-1;
+   assert(data.Refresh(result) && data.HasData());
+
+   // A quote for this symbol can be stale while the server clock advances.
+   g_qsmc_host_tick.time=g_qsmc_host_now-31;
+   g_qsmc_host_tick.time_msc=g_qsmc_host_tick.time*1000;
+   assert(!data.Refresh(result) && !data.HasData());
 
    // Future terminal tick timestamps and unsynchronized history fail closed.
    g_qsmc_host_tick.time=g_qsmc_host_now+60;

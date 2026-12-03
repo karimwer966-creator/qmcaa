@@ -181,6 +181,7 @@ inline MqlTick g_qsmc_host_tick;
 inline double g_qsmc_host_stream_bid=100.0,g_qsmc_host_stream_ask=100.25;
 inline bool g_qsmc_host_series_synchronized=true;
 inline int g_qsmc_host_last_error=0;
+inline int g_qsmc_host_copy_limit=-1;
 inline void MakeHostRates(std::vector<MqlRates> &rates,const int tf,const int count)
 {
    rates.resize((size_t)count);
@@ -193,7 +194,7 @@ inline void MakeHostRates(std::vector<MqlRates> &rates,const int tf,const int co
    }
 }
 inline int CopyRates(const string &,const int tf,const int,const int count,std::vector<MqlRates> &rates)
-{MakeHostRates(rates,tf,count);return count;}
+{int n=(g_qsmc_host_copy_limit>=0?std::min(count,g_qsmc_host_copy_limit):count);MakeHostRates(rates,tf,n);return n;}
 inline int CopyRates(const string &,const int tf,const datetime,const int count,std::vector<MqlRates> &rates)
 {MakeHostRates(rates,tf,count);return count;}
 inline long SeriesInfoInteger(const string &,const int tf,const int property)
