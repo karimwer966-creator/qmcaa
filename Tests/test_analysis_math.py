@@ -250,6 +250,21 @@ void TestZoneMerge()
    }
    assert(foundNewer);
 }
+void TestZoneBreakdown()
+{
+   CQSMCMarketSnapshot snap=Blank(20);SQSMCZone z;z.Reset();
+   z.type=QSMC_ZONE_DEMAND;z.bottom=100.0;z.top=101.0;z.ageBars=10;
+   z.displacement=1.2;z.touches=2;
+   SQSMCZoneScoreBreakdown b;
+   assert(CQSMCZoneScorer::Breakdown(z,QSMC_BIAS_BULLISH,100.5,1.0,b));
+   assert(b.total>=0.0 && b.total<=1.0);
+   assert(std::abs(b.total-std::min(1.0,std::max(0.0,b.base+b.bias+b.displacement+b.freshness+b.proximity+b.touches+b.mitigation)))<1e-9);
+   assert(b.total==CQSMCZoneScorer::Score(z,snap,QSMC_BIAS_BULLISH,100.5,1.0));
+   z.displacement=std::numeric_limits<double>::quiet_NaN();
+   assert(!CQSMCZoneScorer::Breakdown(z,QSMC_BIAS_BULLISH,100.5,1.0,b));
+   SQSMCScanContext context;context.Reset();
+   assert(context.zoneEdge.find("NO_EDGE")!=string::npos);
+}
 void TestZoneDistance()
 {
    CQSMCMarketSnapshot snap=Blank(20);SQSMCZone z;z.Reset();
@@ -376,6 +391,7 @@ int main(int argc,char **argv)
    else if(test=="zone_causality")TestZoneCausality();
    else if(test=="proxy_quality")TestProxyQuality();
    else if(test=="zone_distance")TestZoneDistance();
+   else if(test=="zone_breakdown")TestZoneBreakdown();
    else if(test=="ict_chronology")TestIctChronology();
    else if(test=="zone_merge")TestZoneMerge();
    else return 2;
@@ -396,7 +412,7 @@ int main(int argc,char **argv)
             cpp.write_text(source)
             subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror',
                             '-Wno-unused-parameter','-I',tmp,'-I',str(ROOT),str(cpp),'-o',str(binary)],check=True)
-            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality','proxy_quality','zone_distance'):
+            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality','proxy_quality','zone_distance','zone_breakdown'):
                 with self.subTest(case=case):
                     subprocess.run([str(binary),case],check=True)
 

@@ -40,6 +40,8 @@ struct SQSMCScanContext
    SQSMCZone           zone;           // candidate zone in bias direction
    double              zoneScore;
    double              zoneDistance;
+   string              zoneEdge; // assessment, independent of watch signals
+   string              zoneScoreBreakdown;
 
    bool                reactionOk;
    ENUM_QSMC_DIRECTION reactionDir;
@@ -107,6 +109,8 @@ struct SQSMCScanContext
       zone.Reset();
       zoneScore          = 0.0;
       zoneDistance       = 0.0;
+      zoneEdge           = "NO_EDGE: no calibrated zone defend/break model";
+      zoneScoreBreakdown = "zone rank unavailable";
 
       reactionOk         = false;
       reactionDir        = QSMC_DIR_NONE;
@@ -453,6 +457,15 @@ public:
          }
       }
 
+      if(haveZone)
+      {
+         SQSMCZoneScoreBreakdown parts;
+         if(CQSMCZoneScorer::Breakdown(candidate,m_context.bias,price,atr,parts))
+            m_context.zoneScoreBreakdown=StringFormat("zone rank (not probability): base=%.2f bias=%.2f displacement=%.2f age=%.2f proximity=%.2f touches=%.2f mitigation=%.2f total=%.2f",
+                  parts.base,parts.bias,parts.displacement,parts.freshness,parts.proximity,
+                  parts.touches,parts.mitigation,parts.total);
+      }
+
       //--- break of structure -----------------------------------------
       SQSMCBreakResult brk;
       if(CQSMCBreakDetector::Detect(snap, m_structure, slot, atr, 1.0, brk))
@@ -484,7 +497,7 @@ public:
       m_context.belowValue = (m_svpReady && m_poc > 0.0 && price < m_val);
 
       m_context.valid = true;
-      m_context.summary = StringFormat("bias=%s htf=%s score=%.2f swings=%d zones=%d atr=%.5f ict=%s alt=%s%s",
+      m_context.summary = m_context.zoneEdge+" | "+StringFormat("bias=%s htf=%s score=%.2f swings=%d zones=%d atr=%.5f ict=%s alt=%s%s",
                                        QSMC_BiasToString(m_context.bias),
                                        QSMC_BiasToString(m_context.htfBias),
                                        m_context.biasScore,

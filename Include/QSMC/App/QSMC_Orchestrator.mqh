@@ -97,7 +97,8 @@ private:
                             context.sweptSessionLow,context.relativeTickVolume,
                             context.flowPressure,(context.svpReady?context.poc:0.0),
                             (context.svpReady?context.vah:0.0),
-                            (context.svpReady?context.val:0.0),elliottHint,record.reason))
+                            (context.svpReady?context.val:0.0),elliottHint,
+                            record.reason+"; "+context.zoneEdge+"; "+context.zoneScoreBreakdown))
       {
          m_diagnostics.Warn("OPPORTUNITY_AUDIT",m_auditLog.LastError());
       }
@@ -275,6 +276,7 @@ private:
                       " confluence-score="+DoubleToString(m_decision.confidence,2)+
                       " (not probability) | "+m_decision.explanation
                       : "NO TRADE | "+m_decision.explanation);
+      m_decisionText+=" | "+context.zoneEdge;
       WriteAuditRecord(context,bar,opportunityAudit.primary);
       WriteAuditRecord(context,bar,opportunityAudit.alternate);
       SQSMCOpportunityRecord arbiterAudit;arbiterAudit.Reset();
