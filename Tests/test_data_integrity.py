@@ -60,6 +60,12 @@ void TestSnapshotLifecycle()
 }
 void TestValidationAndReadiness()
 {
+   CQSMCMarketSnapshot allocationTest=MakeSnapshot();
+   string allocationError;
+   g_qsmc_fail_array_resize=true;
+   assert(!CQSMCDataValidator::ValidateSnapshot(allocationTest,allocationError));
+   assert(allocationError.find("allocation failed")!=string::npos);
+   g_qsmc_fail_array_resize=false;
    CQSMCMarketSnapshot invalid=MakeSnapshot();
    MqlRates bar;assert(invalid.Bar(QSMC_SNAP_EXEC,2,bar));
    bar.high=std::numeric_limits<double>::quiet_NaN();

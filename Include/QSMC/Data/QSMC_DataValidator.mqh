@@ -118,7 +118,11 @@ public:
          }
 
          MqlRates tmp[];
-         ArrayResize(tmp, count);
+         if(ArrayResize(tmp, count)!=count)
+         {
+            err = names[s] + ": bar validation allocation failed";
+            return false;
+         }
          for(int i = 0; i < count; i++)
          {
             if(!snap.Bar(slots[s], i, tmp[i]))
