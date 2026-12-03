@@ -73,6 +73,7 @@ private:
                       "; active session; direction-aligned liquidity raid";
       if(c.flowReady)
       {
+         evidence+="; flow quality: "+c.flowQuality;
          double signedPressure=(direction==QSMC_DIR_BUY?c.flowPressure:-c.flowPressure);
          if(signedPressure>=0.15)
          {

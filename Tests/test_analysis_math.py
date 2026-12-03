@@ -234,6 +234,19 @@ void TestZoneMerge()
    }
    assert(foundNewer);
 }
+void TestProxyQuality()
+{
+   CQSMCMarketSnapshot snap=Blank(20);std::vector<MqlRates> bars(20);
+   for(int i=0;i<20;i++)Bar(bars[(size_t)i],g_qsmc_host_now-i*900,100.0,101.0,99.0,100.0,0);
+   Attach(snap,bars);SQSMCOrderFlowProxyResult flow;
+   assert(!CQSMCOrderFlowProxy::Calculate(snap,QSMC_SNAP_EXEC,10,flow));
+   assert(!flow.ready && flow.quality=="unavailable");
+   for(int i=1;i<=10;i++)bars[(size_t)i].tick_volume=100;
+   Attach(snap,bars);
+   assert(CQSMCOrderFlowProxy::Calculate(snap,QSMC_SNAP_EXEC,10,flow));
+   assert(flow.ready && flow.quality.find("proxy")!=string::npos && flow.pressure==0.0);
+   assert(std::abs(flow.estimatedBuyShare+flow.estimatedSellShare-1.0)<1e-9);
+}
 void TestZoneCausality()
 {
    CQSMCMarketSnapshot snap=Blank(60);std::vector<MqlRates> bars(60);
@@ -326,6 +339,7 @@ int main(int argc,char **argv)
    else if(test=="closed_htf_bias")TestClosedHtfBias();
    else if(test=="zone_confirmation")TestZoneConfirmation();
    else if(test=="zone_causality")TestZoneCausality();
+   else if(test=="proxy_quality")TestProxyQuality();
    else if(test=="ict_chronology")TestIctChronology();
    else if(test=="zone_merge")TestZoneMerge();
    else return 2;
@@ -346,7 +360,7 @@ int main(int argc,char **argv)
             cpp.write_text(source)
             subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror',
                             '-Wno-unused-parameter','-I',tmp,'-I',str(ROOT),str(cpp),'-o',str(binary)],check=True)
-            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality'):
+            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality','proxy_quality'):
                 with self.subTest(case=case):
                     subprocess.run([str(binary),case],check=True)
 

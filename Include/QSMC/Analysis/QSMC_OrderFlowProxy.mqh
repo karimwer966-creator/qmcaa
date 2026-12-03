@@ -18,13 +18,14 @@ struct SQSMCOrderFlowProxyResult
    double estimatedBuyShare;
    double estimatedSellShare;
    double pressure; // -1..+1, candle-location-weighted tick volume
+   string quality;  // source/quality descriptor, not statistical confidence
    string label;
    string diagnostic;
    void Reset()
    {
       ready=false;barsUsed=0;averageTickVolume=0.0;currentTickVolume=0.0;
       relativeVolume=0.0;estimatedBuyShare=0.5;estimatedSellShare=0.5;
-      pressure=0.0;label="unavailable";diagnostic="";
+      pressure=0.0;quality="unavailable";label="unavailable";diagnostic="";
    }
 };
 
@@ -58,6 +59,7 @@ public:
       if(volSum<=0.0){out.diagnostic="tick volume missing/zero";return false;}
 
       out.ready=true;
+      out.quality="bar close-location tick-volume proxy; no aggressor data";
       out.barsUsed=window;
       out.averageTickVolume=volSum/(double)window;
       out.currentTickVolume=(double)snap.Volume(slot,newest);

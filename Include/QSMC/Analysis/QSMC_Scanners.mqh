@@ -69,6 +69,7 @@ struct SQSMCScanContext
    bool                sweptSessionLow;
    bool                flowReady;
    double              flowPressure;
+   string              flowQuality;
    double              relativeTickVolume;
    bool                elliottReady;
    int                 elliottLastType;
@@ -135,6 +136,7 @@ struct SQSMCScanContext
       sweptSessionLow    = false;
       flowReady          = false;
       flowPressure       = 0.0;
+      flowQuality        = "unavailable";
       relativeTickVolume = 0.0;
       elliottReady       = false;
       elliottLastType    = QSMC_SWING_NONE;
@@ -353,6 +355,7 @@ public:
       m_context.sweptSessionLow=m_sessionContext.sweptLow;
       m_context.flowReady=m_orderFlow.ready;
       m_context.flowPressure=m_orderFlow.pressure;
+      m_context.flowQuality=m_orderFlow.quality;
       m_context.relativeTickVolume=m_orderFlow.relativeVolume;
       m_context.elliottReady=m_elliott.ready;
       if(m_elliott.ready && m_elliott.count>0)
