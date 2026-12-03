@@ -234,6 +234,26 @@ void TestZoneMerge()
    }
    assert(foundNewer);
 }
+void TestClosedHtfBias()
+{
+   CQSMCMarketSnapshot snap=Blank(80);
+   std::vector<MqlRates> bars(80);
+   for(int i=0;i<80;i++)
+   {
+      double c=100.0+0.01*(80-i);
+      Bar(bars[(size_t)i],g_qsmc_host_now-i*900,c,c+0.5,c-0.5,c);
+   }
+   for(int slot=0;slot<QSMC_SNAP_SLOTS;slot++)snap.AttachBars(slot,bars,80);
+   snap.SetClosedOnly(false);
+   CQSMCStructure structure;
+   SQSMCBiasResult first,second;
+   assert(CQSMCBias::Compute(snap,structure,first));
+   Bar(bars[0],g_qsmc_host_now,200.0,201.0,199.0,200.0);
+   snap.AttachBars(QSMC_SNAP_HTF,bars,80);
+   assert(CQSMCBias::Compute(snap,structure,second));
+   assert(first.htfClose==second.htfClose && first.htfEma==second.htfEma);
+   assert(first.score==second.score);
+}
 void TestZoneLookback()
 {
    CQSMCMarketSnapshot snap=Blank(180);
@@ -261,6 +281,7 @@ int main(int argc,char **argv)
    else if(test=="value_area")TestValueArea();
    else if(test=="wrapping_session")TestWrappingSession();
    else if(test=="zone_lookback")TestZoneLookback();
+   else if(test=="closed_htf_bias")TestClosedHtfBias();
    else if(test=="ict_chronology")TestIctChronology();
    else if(test=="zone_merge")TestZoneMerge();
    else return 2;
@@ -281,7 +302,7 @@ int main(int argc,char **argv)
             cpp.write_text(source)
             subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror',
                             '-Wno-unused-parameter','-I',tmp,'-I',str(ROOT),str(cpp),'-o',str(binary)],check=True)
-            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge'):
+            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias'):
                 with self.subTest(case=case):
                     subprocess.run([str(binary),case],check=True)
 
