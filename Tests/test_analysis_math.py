@@ -16,6 +16,12 @@ class AnalysisMathTests(unittest.TestCase):
         text = (ROOT/'Include/QSMC/Tests/QSMC_Selftest.mqh').read_text()
         self.assertIn('scanners.Scan(fixture,150,150,2,2,', text)
 
+    def test_both_scanner_models_use_zone_confirmation(self):
+        text = (ROOT/'Include/QSMC/Analysis/QSMC_Scanners.mqh').read_text()
+        self.assertEqual(text.count('CQSMCReaction::ConfirmCurrent('), 2)
+        self.assertIn('m_context.ictCandidate=false;', text)
+        self.assertIn('m_context.alternateCandidate=false;', text)
+
     def test_atr_ema_fvg_and_value_area_regressions(self):
         source = r'''
 #include "Tests/Harness/host_analysis_shims.hpp"
@@ -308,6 +314,13 @@ void TestZoneConfirmation()
    assert(CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_BUY,formed,why));
    assert(!CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_SELL,formed,why));
    assert(!CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_BUY,bars[1].time,why));
+   // Mirrored rejection and no-touch cases.
+   Bar(bars[1],g_qsmc_host_now-900,99.7,100.5,99.5,99.6);
+   Attach(snap,bars);
+   assert(CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_SELL,formed,why));
+   Bar(bars[1],g_qsmc_host_now-900,102.0,103.0,101.0,102.0);
+   Attach(snap,bars);
+   assert(!CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_SELL,formed,why));
    snap.SetClosedOnly(false);
    assert(!CQSMCReaction::ConfirmCurrent(snap,QSMC_SNAP_EXEC,99.5,100.5,QSMC_DIR_BUY,formed,why));
 }
