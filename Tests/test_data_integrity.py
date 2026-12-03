@@ -105,6 +105,11 @@ void TestProviderAndMarketData()
    g_qsmc_host_copy_limit=-1;
    assert(data.Refresh(result) && data.HasData());
 
+   // A quote for this symbol can be stale while the server clock advances.
+   g_qsmc_host_tick.time=g_qsmc_host_now-31;
+   g_qsmc_host_tick.time_msc=g_qsmc_host_tick.time*1000;
+   assert(!data.Refresh(result) && !data.HasData());
+
    // Future terminal tick timestamps and unsynchronized history fail closed.
    g_qsmc_host_tick.time=g_qsmc_host_now+60;
    g_qsmc_host_tick.time_msc=g_qsmc_host_tick.time*1000;

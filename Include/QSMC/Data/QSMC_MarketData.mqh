@@ -103,11 +103,13 @@ public:
       if(tick.time_msc>0)captured=(datetime)(tick.time_msc/1000);
       datetime serverNow=TimeCurrent();
       double point=m_provider.Point();
-      if(captured<=0 || (serverNow>0 && captured>serverNow) ||
+      // TimeCurrent is the last known server quote clock. It can freeze on
+      // disconnect, so this check is necessary but not a wall-clock proof.
+      if(captured<=0 || serverNow<=0 || captured>serverNow || serverNow-captured>30 ||
          !MathIsValidNumber(point) || point<=0.0)
       {
          m_snapshot.Reset();
-         res.Set(QSMC_ERR_DATA_INVALID,"tick timestamp/point is invalid");
+         res.Set(QSMC_ERR_DATA_INVALID,"tick timestamp/point is invalid or quote older than 30 seconds");
          return false;
       }
 
