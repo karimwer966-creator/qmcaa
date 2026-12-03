@@ -234,6 +234,18 @@ void TestZoneMerge()
    }
    assert(foundNewer);
 }
+void TestZoneDistance()
+{
+   CQSMCMarketSnapshot snap=Blank(20);SQSMCZone z;z.Reset();
+   z.type=QSMC_ZONE_DEMAND;z.bottom=100.0;z.top=101.0;z.ageBars=100;
+   double near=CQSMCZoneScorer::Score(z,snap,QSMC_BIAS_NEUTRAL,99.5,1.0);
+   double far=CQSMCZoneScorer::Score(z,snap,QSMC_BIAS_NEUTRAL,90.0,1.0);
+   assert(near>far);
+   z.type=QSMC_ZONE_SUPPLY;
+   near=CQSMCZoneScorer::Score(z,snap,QSMC_BIAS_NEUTRAL,101.5,1.0);
+   far=CQSMCZoneScorer::Score(z,snap,QSMC_BIAS_NEUTRAL,110.0,1.0);
+   assert(near>far);
+}
 void TestProxyQuality()
 {
    CQSMCMarketSnapshot snap=Blank(20);std::vector<MqlRates> bars(20);
@@ -340,6 +352,7 @@ int main(int argc,char **argv)
    else if(test=="zone_confirmation")TestZoneConfirmation();
    else if(test=="zone_causality")TestZoneCausality();
    else if(test=="proxy_quality")TestProxyQuality();
+   else if(test=="zone_distance")TestZoneDistance();
    else if(test=="ict_chronology")TestIctChronology();
    else if(test=="zone_merge")TestZoneMerge();
    else return 2;
@@ -360,7 +373,7 @@ int main(int argc,char **argv)
             cpp.write_text(source)
             subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror',
                             '-Wno-unused-parameter','-I',tmp,'-I',str(ROOT),str(cpp),'-o',str(binary)],check=True)
-            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality','proxy_quality'):
+            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality','proxy_quality','zone_distance'):
                 with self.subTest(case=case):
                     subprocess.run([str(binary),case],check=True)
 

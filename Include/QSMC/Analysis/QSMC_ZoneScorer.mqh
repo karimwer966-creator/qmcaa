@@ -56,8 +56,8 @@ public:
          else
          {
             double distance = 0.0;
-            if(demandLike) distance = MathMax(0.0, price - zone.top);
-            else           distance = MathMax(0.0, zone.bottom - price);
+            if(price < zone.bottom) distance = zone.bottom - price;
+            else                    distance = price - zone.top;
             double atrDistance = distance / atr;
             if(atrDistance <= 1.0)      score += 0.15;
             else if(atrDistance <= 2.5) score += 0.07;
