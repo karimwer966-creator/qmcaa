@@ -120,6 +120,7 @@ public:
          m_snapshot.Reset();
          res.Set(QSMC_ERR_DATA_NOT_READY,
                  "exec bars unavailable (" + QSMC_TfToString(m_execTf) +
+                 ", copied " + IntegerToString(m_provider.LastCopied()) + "/" + IntegerToString(m_bars) +
                  ", err " + IntegerToString(m_provider.LastError()) + ")");
          return false;
       }
@@ -127,14 +128,16 @@ public:
       {
          m_snapshot.Reset();
          res.Set(QSMC_ERR_DATA_NOT_READY,
-                 "htf bars unavailable (" + QSMC_TfToString(m_htf) + ")");
+                 "htf bars unavailable (" + QSMC_TfToString(m_htf) + ", copied " +
+                 IntegerToString(m_provider.LastCopied()) + "/" + IntegerToString(m_bars) + ")");
          return false;
       }
       if(!m_provider.GetRates(m_ltf, m_bars, ltfRates))
       {
          m_snapshot.Reset();
          res.Set(QSMC_ERR_DATA_NOT_READY,
-                 "ltf bars unavailable (" + QSMC_TfToString(m_ltf) + ")");
+                 "ltf bars unavailable (" + QSMC_TfToString(m_ltf) + ", copied " +
+                 IntegerToString(m_provider.LastCopied()) + "/" + IntegerToString(m_bars) + ")");
          return false;
       }
 

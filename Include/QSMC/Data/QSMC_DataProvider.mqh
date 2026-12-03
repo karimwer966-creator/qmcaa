@@ -48,7 +48,7 @@ public:
    long   FetchCount() const { return m_fetchCount; }
 
    //+---------------------------------------------------------------+
-   //| Copy up to `count` bars, retrying transient history errors.     |
+   //| Require `count` bars, retrying transient/partial history.       |
    //| Result array is forced to series order (index 0 = newest).      |
    //+---------------------------------------------------------------+
    bool GetRates(const ENUM_TIMEFRAMES tf, const int count,
@@ -62,7 +62,8 @@ public:
       {
          ResetLastError();
          int copied = CopyRates(m_symbol, tf, 0, count, rates);
-         if(copied > 0 &&
+         m_lastCopied = (copied > 0 ? copied : 0);
+         if(copied == count &&
             SeriesInfoInteger(m_symbol,tf,SERIES_SYNCHRONIZED)!=0)
          {
             ArraySetAsSeries(rates, true);
