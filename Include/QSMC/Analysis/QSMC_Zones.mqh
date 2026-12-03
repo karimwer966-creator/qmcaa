@@ -237,7 +237,8 @@ public:
             if(ratio>=0.6){bestDisp=ratio;dispIdx=k;break;}
          }
          if(dispIdx < 0) continue;
-         int availableShift=MathMin(dispIdx,point.shift-structure.Right());
+         int swingConfirmedShift=point.shift-structure.Right();
+         int availableShift=(dispIdx<swingConfirmedShift?dispIdx:swingConfirmedShift);
          if(availableShift<newest)continue;
          double zoneAtr=snap.Atr(slot,14,availableShift);
          if(zoneAtr<=QSMC_EPSILON)continue;
