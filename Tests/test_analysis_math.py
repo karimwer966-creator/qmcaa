@@ -357,10 +357,14 @@ void TestProxyQuality()
    Attach(snap,bars);SQSMCOrderFlowProxyResult flow;
    assert(!CQSMCOrderFlowProxy::Calculate(snap,QSMC_SNAP_EXEC,10,flow));
    assert(!flow.ready && flow.quality=="unavailable");
+   bars[1].tick_volume=100;Attach(snap,bars);
+   assert(!CQSMCOrderFlowProxy::Calculate(snap,QSMC_SNAP_EXEC,10,flow));
+   assert(flow.barsWithVolume==1 && std::abs(flow.volumeCoverage-0.1)<1e-9);
    for(int i=1;i<=10;i++)bars[(size_t)i].tick_volume=100;
    Attach(snap,bars);
    assert(CQSMCOrderFlowProxy::Calculate(snap,QSMC_SNAP_EXEC,10,flow));
    assert(flow.ready && flow.quality.find("proxy")!=string::npos && flow.pressure==0.0);
+   assert(flow.barsWithVolume==10 && flow.volumeCoverage==1.0);
    assert(std::abs(flow.estimatedBuyShare+flow.estimatedSellShare-1.0)<1e-9);
 }
 void TestZoneCausality()

@@ -72,6 +72,7 @@ struct SQSMCScanContext
    bool                flowReady;
    double              flowPressure;
    string              flowQuality;
+   double              flowCoverage;
    double              relativeTickVolume;
    bool                elliottReady;
    int                 elliottLastType;
@@ -141,6 +142,7 @@ struct SQSMCScanContext
       flowReady          = false;
       flowPressure       = 0.0;
       flowQuality        = "unavailable";
+      flowCoverage       = 0.0;
       relativeTickVolume = 0.0;
       elliottReady       = false;
       elliottLastType    = QSMC_SWING_NONE;
@@ -360,6 +362,7 @@ public:
       m_context.flowReady=m_orderFlow.ready;
       m_context.flowPressure=m_orderFlow.pressure;
       m_context.flowQuality=m_orderFlow.quality;
+      m_context.flowCoverage=m_orderFlow.volumeCoverage;
       m_context.relativeTickVolume=m_orderFlow.relativeVolume;
       m_context.elliottReady=m_elliott.ready;
       if(m_elliott.ready && m_elliott.count>0)
