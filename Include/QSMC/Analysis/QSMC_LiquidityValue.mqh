@@ -32,6 +32,7 @@ struct SQSMCLevel
    double              price;
    ENUM_QSMC_LEVEL_TYPE type;
    int                 touches;
+   bool                interactionKnown;
    bool                swept;
    datetime            lastTouch;
    datetime            available;  // earliest completed bar where level is known
@@ -43,6 +44,7 @@ struct SQSMCLevel
       price     = 0.0;
       type      = QSMC_LEVEL_SWING_HIGH;
       touches   = 0;
+      interactionKnown = false;
       swept     = false;
       lastTouch = 0;
       available = 0;
@@ -181,6 +183,7 @@ public:
             level.type    = (a.type == QSMC_SWING_HIGH ? QSMC_LEVEL_EQUAL_HIGH
                                                        : QSMC_LEVEL_EQUAL_LOW);
             level.touches = 2;
+            level.interactionKnown = true;
             level.lastTouch = (a.time>b.time?a.time:b.time);
             int newerShift=(a.shift<b.shift?a.shift:b.shift);
             int confirmedShift=newerShift-structure.Right();
@@ -199,6 +202,7 @@ public:
          swing.type      = (a.type == QSMC_SWING_HIGH ? QSMC_LEVEL_SWING_HIGH
                                                       : QSMC_LEVEL_SWING_LOW);
          swing.touches   = 1;
+         swing.interactionKnown = true;
          swing.lastTouch = a.time;
          int confirmedShift=a.shift-structure.Right();
          if(confirmedShift<newest)continue;
@@ -216,6 +220,7 @@ public:
          hi.price     = snap.HighestHigh(slot, newest, window);
          hi.type      = QSMC_LEVEL_RANGE_HIGH;
          hi.touches   = 1;
+         hi.interactionKnown = true;
          hi.strength  = 0.5;
          hi.lastTouch = snap.BarTime(slot, newest);
          hi.available = snap.BarTime(slot,newest);
@@ -226,6 +231,7 @@ public:
          lo.price     = snap.LowestLow(slot, newest, window);
          lo.type      = QSMC_LEVEL_RANGE_LOW;
          lo.touches   = 1;
+         lo.interactionKnown = true;
          lo.strength  = 0.5;
          lo.lastTouch = snap.BarTime(slot, newest);
          lo.available = snap.BarTime(slot,newest);

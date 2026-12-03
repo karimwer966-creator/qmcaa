@@ -25,7 +25,9 @@ private:
       m_levels[m_count].Reset();
       m_levels[m_count].price     = price;
       m_levels[m_count].type      = type;
-      m_levels[m_count].touches   = 1;
+      // Profile-derived references are not observed touches.
+      m_levels[m_count].touches   = -1;
+      m_levels[m_count].interactionKnown = false;
       m_levels[m_count].strength  = (strength < 0.0 ? 0.0 : (strength > 1.0 ? 1.0 : strength));
       m_levels[m_count].lastTouch = 0;
       m_levels[m_count].swept     = false;

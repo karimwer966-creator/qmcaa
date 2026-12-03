@@ -84,7 +84,9 @@ public:
                                                              : QSMC_BIAS_BEARISH);
                zone.created      = core.To();
                zone.createdShift = 0;
-               zone.touches      = 1;
+               // Profile clusters have no measured interaction history.
+               zone.touches      = -1;
+               zone.interactionKnown = false;
                zone.ageBars      = 0;
                zone.mitigated    = false;
                zone.displacement = 0.0;

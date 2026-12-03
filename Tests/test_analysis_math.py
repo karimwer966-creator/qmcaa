@@ -28,6 +28,8 @@ class AnalysisMathTests(unittest.TestCase):
 #include "host_market_snapshot.hpp"
 #include "Include/QSMC/Analysis/QSMC_FairValueGaps.mqh"
 #include "Include/QSMC/SVP/QSMC_SvpCore.mqh"
+#include "Include/QSMC/SVP/QSMC_SvpZones.mqh"
+#include "Include/QSMC/SVP/QSMC_SvpLiquidity.mqh"
 #include "Include/QSMC/Analysis/QSMC_Sessions.mqh"
 #include "Include/QSMC/Analysis/QSMC_Scanners.mqh"
 
@@ -250,6 +252,21 @@ void TestZoneMerge()
    }
    assert(foundNewer);
 }
+void TestSvpUnknownInteractions()
+{
+   CQSMCMarketSnapshot snap=Blank(30);std::vector<MqlRates> bars(30);
+   for(int i=0;i<30;i++)Bar(bars[(size_t)i],g_qsmc_host_now-i*900,100.0,100.0,100.0,100.0,100);
+   Bar(bars[19],g_qsmc_host_now-19*900,90.0,90.0,90.0,90.0,100);
+   Bar(bars[20],g_qsmc_host_now-20*900,110.0,110.0,110.0,110.0,100);
+   Attach(snap,bars);CQSMCSvpCore profile;
+   assert(profile.Build(snap,QSMC_SNAP_EXEC,20,10,70.0));
+   CQSMCSvpZones zones;assert(zones.Build(profile,100.0,1.0));
+   for(int i=0;i<zones.Count();i++)
+   {SQSMCZone z;assert(zones.Get(i,z));assert(!z.interactionKnown && z.touches==-1);}
+   CQSMCSvpLiquidity levels;assert(levels.Build(profile,100.0));
+   for(int i=0;i<levels.Count();i++)
+   {SQSMCLevel level;assert(levels.Get(i,level));assert(!level.interactionKnown && level.touches==-1);}
+}
 void TestLiquidityChronology()
 {
    CQSMCMarketSnapshot snap=Blank(40);std::vector<MqlRates> bars(40);
@@ -449,6 +466,7 @@ int main(int argc,char **argv)
    else if(test=="zone_distance")TestZoneDistance();
    else if(test=="zone_breakdown")TestZoneBreakdown();
    else if(test=="liquidity_chronology")TestLiquidityChronology();
+   else if(test=="svp_unknown")TestSvpUnknownInteractions();
    else if(test=="ict_chronology")TestIctChronology();
    else if(test=="zone_merge")TestZoneMerge();
    else return 2;
@@ -469,7 +487,7 @@ int main(int argc,char **argv)
             cpp.write_text(source)
             subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror',
                             '-Wno-unused-parameter','-I',tmp,'-I',str(ROOT),str(cpp),'-o',str(binary)],check=True)
-            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality','proxy_quality','zone_distance','zone_breakdown','liquidity_chronology'):
+            for case in ('atr','ema','fvg','value_area','wrapping_session','zone_lookback','ict_chronology','zone_merge','closed_htf_bias','zone_confirmation','zone_causality','proxy_quality','zone_distance','zone_breakdown','liquidity_chronology','svp_unknown'):
                 with self.subTest(case=case):
                     subprocess.run([str(binary),case],check=True)
 

@@ -34,6 +34,7 @@ struct SQSMCZone
    datetime            available;     // first bar where the zone is knowable
    int                 availableShift;
    int                 touches;
+   bool                interactionKnown; // false means mitigation/touch history unknown
    int                 ageBars;
    bool                mitigated;
    double              displacement;   // ATR multiples of the origin impulse
@@ -52,6 +53,7 @@ struct SQSMCZone
       available    = 0;
       availableShift = -1;
       touches      = 0;
+      interactionKnown = false;
       ageBars      = 0;
       mitigated    = false;
       displacement = 0.0;
@@ -272,6 +274,7 @@ public:
          int touches = CountTouches(snap, slot, zone.availableShift, zone.top, zone.bottom,
                                     zone.IsDemandLike(), mitigated);
          zone.touches   = touches;
+         zone.interactionKnown = true;
          zone.ageBars   = MathMax(0, zone.availableShift - newest);
          zone.mitigated = mitigated;
 
@@ -315,6 +318,7 @@ public:
             zone.touches   = CountTouches(snap, slot, zone.availableShift, zone.top,
                                           zone.bottom, zone.IsDemandLike(), mitigated) + 1;
             zone.mitigated = mitigated;
+            zone.interactionKnown = true;
 
             AddOrMerge(zone);
             if(m_count >= QSMC_MAX_ZONES) break;
