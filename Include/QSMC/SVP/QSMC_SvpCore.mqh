@@ -41,6 +41,7 @@ private:
    double   m_totalVolume;
    double   m_valueAreaPct;
    bool     m_ready;
+   bool     m_tickVolumeBased;
    int      m_barsUsed;
    datetime m_from;
    datetime m_to;
@@ -69,6 +70,7 @@ public:
       m_totalVolume   = 0.0;
       m_valueAreaPct  = 70.0;
       m_ready         = false;
+      m_tickVolumeBased = false;
       m_barsUsed      = 0;
       m_from          = 0;
       m_to            = 0;
@@ -87,6 +89,7 @@ public:
 
    bool   IsReady()       const { return m_ready; }
    int    BinCount()      const { return m_binCount; }
+   bool   TickVolumeBased() const { return m_ready && m_tickVolumeBased; }
    double Poc()           const { return m_poc; }
    double Vah()           const { return m_vah; }
    double Val()           const { return m_val; }
@@ -171,6 +174,8 @@ public:
 
          total += vol;
       }
+
+      m_tickVolumeBased=(total>0.0);
 
       //--- symbols without volume data: fall back to time-at-price -------
       if(total <= 0.0)
@@ -280,7 +285,8 @@ public:
    string Describe() const
    {
       if(!m_ready) return "svp: not ready";
-      return StringFormat("svp bins=%d bars=%d poc=%.5f vah=%.5f val=%.5f vol=%.0f",
+      return StringFormat("rolling profile source=%s bins=%d bars=%d poc=%.5f vah=%.5f val=%.5f total=%.0f",
+                          (m_tickVolumeBased ? "bar tick-volume approximation" : "bar time-at-price fallback"),
                           m_binCount, m_barsUsed, m_poc, m_vah, m_val, m_totalVolume);
    }
 };

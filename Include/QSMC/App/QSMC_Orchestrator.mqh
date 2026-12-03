@@ -163,7 +163,7 @@ private:
       // Build volume profile before the scanner so it can contribute as an
       // optional, explicitly auditable confluence factor on this same bar.
       m_svp.Build(snap,QSMC_SNAP_EXEC,m_cfg.svp_lookback,m_cfg.svp_bins,m_cfg.svp_value_area_pct);
-      m_scanners.SetValueContext(m_svp.IsReady(),m_svp.Poc(),m_svp.Vah(),m_svp.Val());
+      m_scanners.SetValueContext(m_svp.TickVolumeBased(),m_svp.Poc(),m_svp.Vah(),m_svp.Val());
       string scanWhy;
       double tolerance=(double)m_cfg.zone_tolerance_points*snap.Point();
       if(!m_scanners.Scan(snap,m_cfg.structure_lookback,m_cfg.zone_lookback,m_cfg.swing_left,

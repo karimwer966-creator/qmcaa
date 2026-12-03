@@ -124,6 +124,7 @@ void TestValueArea()
    Attach(profileSnap,p);
    CQSMCSvpCore profile;
    assert(profile.Build(profileSnap,QSMC_SNAP_EXEC,20,10,70.0));
+   assert(profile.TickVolumeBased());
    double included=0.0;bool seenEnd=false;
    for(int i=0;i<profile.BinCount();i++)
    {
@@ -134,6 +135,10 @@ void TestValueArea()
    assert(included+1e-8>=profile.TotalVolume()*0.70);
    assert(included<profile.TotalVolume()*0.90);
    assert(std::abs(profile.Val()-profile.ProfileLow())<1e-9);
+   for(auto &bar:p)bar.tick_volume=0;
+   Attach(profileSnap,p);
+   assert(profile.Build(profileSnap,QSMC_SNAP_EXEC,20,10,70.0));
+   assert(profile.IsReady() && !profile.TickVolumeBased());
 
 }
 void TestWrappingSession()
